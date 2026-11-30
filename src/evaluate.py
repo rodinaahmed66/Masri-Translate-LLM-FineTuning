@@ -11,6 +11,8 @@ def load_data(filepath):
     preds, refs = [], []
     with open(filepath, encoding="utf-8") as f:
         for line in f:
+            if not line.strip():
+                continue
             d = json.loads(line)
             preds.append(d["predict"].strip())
             refs.append(d["label"].strip())
