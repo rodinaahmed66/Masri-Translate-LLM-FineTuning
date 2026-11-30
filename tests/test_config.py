@@ -35,6 +35,7 @@ def test_judge_settings_have_defaults(tmp_path, monkeypatch):
         "JUDGE_MAX_TOKENS",
         "JUDGE_OUTPUT_DIR",
         "MAX_RETRIES",
+        "SLEEP_BETWEEN",
         "CRITERIA",
         "SEED",
     ]:
@@ -43,4 +44,5 @@ def test_judge_settings_have_defaults(tmp_path, monkeypatch):
     settings = Settings(_env_file=str(_write_env(tmp_path)))
     assert settings.GROQ_API_KEY == ""
     assert settings.JUDGE_N == 50
+    assert settings.SLEEP_BETWEEN == 3
     assert settings.CRITERIA == ["meaning", "fluency", "dialect", "overall"]
