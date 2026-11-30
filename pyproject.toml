@@ -32,6 +32,8 @@ metrics = [
 judge = [
   "deepeval==4.3.5",
   "openai>=1.0",
+  "pandas>=2.0",
+  "ipython>=8.12",
 ]
 serve = [
   "fastapi>=0.110",
