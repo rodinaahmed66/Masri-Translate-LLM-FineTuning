@@ -35,8 +35,8 @@ class DataLoader:
 
     def data_prepare(self, dataset: dict) -> dict:
         """Use with ds.map(): clean the text."""
-        ar = self.norm(SOUND_TAGS.sub(" ", dataset["Arabic"]))
-        en = self.norm(SOUND_TAGS.sub(" ", dataset["English"]))
+        ar = self.norm(SOUND_TAGS.sub(" ", dataset["Arabic"] or ""))
+        en = self.norm(SOUND_TAGS.sub(" ", dataset["English"] or ""))
         return {"Arabic": ar, "English": en}
 
     @staticmethod
