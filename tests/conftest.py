@@ -24,5 +24,6 @@ def env(monkeypatch):
         "MAX_RETRIES": "2",
         "CRITERIA": '["meaning","fluency","dialect","overall"]',
         "SEED": "42",
+        "SLEEP_BETWEEN": "3",
     }.items():
         monkeypatch.setenv(k, v)
