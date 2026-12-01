@@ -1,3 +1,6 @@
+import pytest
+from pydantic import ValidationError
+
 from configs.config import Settings
 
 
@@ -25,8 +28,8 @@ def test_extra_dotenv_key_is_ignored(tmp_path):
     assert settings.PROJECT_NAME == "x"
 
 
-def test_judge_settings_have_defaults(tmp_path, monkeypatch):
-    for key in [
+def test_judge_settings_are_required(tmp_path, monkeypatch):
+    judge_keys = [
         "GROQ_API_KEY",
         "GROQ_BASE_URL",
         "JUDGE_MODEL",
@@ -38,11 +41,12 @@ def test_judge_settings_have_defaults(tmp_path, monkeypatch):
         "SLEEP_BETWEEN",
         "CRITERIA",
         "SEED",
-    ]:
+    ]
+    for key in judge_keys:
         monkeypatch.delenv(key, raising=False)
 
-    settings = Settings(_env_file=str(_write_env(tmp_path)))
-    assert settings.GROQ_API_KEY == ""
-    assert settings.JUDGE_N == 50
-    assert settings.SLEEP_BETWEEN == 3
-    assert settings.CRITERIA == ["meaning", "fluency", "dialect", "overall"]
+    with pytest.raises(ValidationError) as exc:
+        Settings(_env_file=str(_write_env(tmp_path)))
+
+    missing = {error["loc"][0] for error in exc.value.errors()}
+    assert missing == set(judge_keys)
