@@ -19,17 +19,17 @@ class Settings(BaseSettings):
     PREDICTIONS_EN: str
 
     # LLM-as-judge. Optional so prepare/train/evaluate work without judge keys.
-    GROQ_API_KEY: str 
-    GROQ_BASE_URL: str 
-    JUDGE_MODEL: str 
-    JUDGE_N: int 
-    JUDGE_TEMPERATURE: float 
-    JUDGE_MAX_TOKENS: int 
-    JUDGE_OUTPUT_DIR: str 
-    MAX_RETRIES: int 
+    GROQ_API_KEY: str
+    GROQ_BASE_URL: str
+    JUDGE_MODEL: str
+    JUDGE_N: int
+    JUDGE_TEMPERATURE: float
+    JUDGE_MAX_TOKENS: int
+    JUDGE_OUTPUT_DIR: str
+    MAX_RETRIES: int
     CRITERIA: list[str]
-    SEED: int 
-    SLEEP_BETWEEN: int  
+    SEED: int
+    SLEEP_BETWEEN: int
 
 
 def get_settings():
