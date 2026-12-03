@@ -258,7 +258,7 @@ CI runs the same lint and test checks on pushes and pull requests to `main` / `m
 
 ---
 
-## 9. Serving foundation
+## 9. Serving API
 
 The serving layer is separate from training code and supports two backends:
 
@@ -270,8 +270,8 @@ pip install -e ".[dev,serve]"
 SERVE_BACKEND=fake uvicorn serving.main:app --reload
 ```
 
-The HTTP API (`/v1/translate`, `/health/*`) is added in the next branch on top
-of this foundation.
+Endpoints: `POST /v1/translate` (JSON or SSE streaming), `GET /health/live`,
+`GET /health/ready`, `GET /health/model`.
 
-See [`serving/README.md`](serving/README.md) for configuration and GPU
-deployment.
+See [`serving/README.md`](serving/README.md) for configuration, GPU deployment,
+and request examples.

@@ -1,4 +1,5 @@
 import logging
+import secrets
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -6,10 +7,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from serving import __version__
 from serving.backends.base import TranslatorBackend
 from serving.config import ServeSettings, get_serve_settings
+from serving.routers import health, translate
 
 logger = logging.getLogger(__name__)
 
@@ -62,12 +65,46 @@ def create_app(
         )
         request.state.request_id = request_id
         started = time.perf_counter()
-        response = await call_next(request)
+
+        if settings.API_KEY and request.url.path.startswith("/v1/"):
+            expected = f"Bearer {settings.API_KEY}"
+            provided = request.headers.get("Authorization", "")
+            if not secrets.compare_digest(provided, expected):
+                response = JSONResponse(
+                    {"detail": "unauthorized", "request_id": request_id},
+                    status_code=401,
+                )
+            else:
+                response = await call_next(request)
+        else:
+            response = await call_next(request)
+
         response.headers["X-Request-ID"] = request_id
         response.headers["X-Process-Time-Ms"] = (
             f"{(time.perf_counter() - started) * 1000:.1f}"
         )
         return response
+
+    @app.exception_handler(Exception)
+    async def unhandled_exception(request: Request, exc: Exception):
+        request_id = getattr(request.state, "request_id", "unknown")
+        logger.exception("unhandled error request_id=%s", request_id)
+        return JSONResponse(
+            {"detail": "internal server error", "request_id": request_id},
+            status_code=500,
+        )
+
+    app.include_router(health.router)
+    app.include_router(translate.router)
+
+    @app.get("/", tags=["meta"])
+    def root() -> dict[str, str]:
+        return {
+            "name": "Masri Translate API",
+            "version": __version__,
+            "docs": "/docs",
+            "health": "/health/ready",
+        }
 
     app.add_middleware(
         CORSMiddleware,
