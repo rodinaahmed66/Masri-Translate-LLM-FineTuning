@@ -18,7 +18,7 @@ class ServeSettings(BaseSettings):
         case_sensitive=True,
     )
 
-    SERVE_BACKEND: Literal["fake", "hf"] = "fake"
+    SERVE_BACKEND: Literal["fake", "hf", "vllm"] = "fake"
 
     MODEL_ID: str = "rodinaahmed30/qwen2.5-1.5b-masri-translation"
     MODEL_REVISION: str | None = None
@@ -35,6 +35,15 @@ class ServeSettings(BaseSettings):
     MAX_CONTEXT_TOKENS: int = 2048
     MAX_NEW_TOKENS: int = 512
     MAX_INPUT_CHARS: int = 4000
+
+    # vLLM gateway. The model server runs separately (`vllm serve ...`).
+    VLLM_BASE_URL: str = "http://127.0.0.1:8001"
+    VLLM_API_KEY: str | None = None
+    VLLM_MODEL: str | None = None
+    VLLM_TIMEOUT_S: float = 300.0
+    VLLM_STARTUP_TIMEOUT_S: float = 300.0
+    VLLM_HEALTH_CACHE_S: float = 5.0
+    VLLM_HEALTH_PATH: str = "/health"
 
     API_KEY: str | None = None
     CORS_ORIGINS: str = "*"

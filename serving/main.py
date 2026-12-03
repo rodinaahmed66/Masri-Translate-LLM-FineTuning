@@ -23,6 +23,10 @@ def build_backend(settings: ServeSettings) -> TranslatorBackend:
         from serving.backends.hf_translator import HFTranslator
 
         return HFTranslator(settings)
+    if settings.SERVE_BACKEND == "vllm":
+        from serving.backends.vllm import VLLMBackend
+
+        return VLLMBackend(settings)
     raise ValueError(f"unknown SERVE_BACKEND: {settings.SERVE_BACKEND}")
 
 
