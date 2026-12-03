@@ -234,6 +234,12 @@ src/
 data/
   dataset_info.json  # LLaMA-Factory dataset registry
 
+serving/
+  main.py            # FastAPI app factory
+  config.py          # serving settings
+  backends/          # fake (CPU/CI) and HF (GPU) backends
+  routers/           # /v1/translate and /health
+
 dvc.yaml             # optional DVC pipeline
 tests/               # pytest tests
 ```
@@ -249,3 +255,23 @@ ruff format --check .
 ```
 
 CI runs the same lint and test checks on pushes and pull requests to `main` / `master`.
+
+---
+
+## 9. Serving foundation
+
+The serving layer is separate from training code and supports two backends:
+
+- `SERVE_BACKEND=fake` — no GPU, no model download; used locally and in CI.
+- `SERVE_BACKEND=hf` — merged Hugging Face checkpoint on CPU/GPU.
+
+```bash
+pip install -e ".[dev,serve]"
+SERVE_BACKEND=fake uvicorn serving.main:app --reload
+```
+
+The HTTP API (`/v1/translate`, `/health/*`) is added in the next branch on top
+of this foundation.
+
+See [`serving/README.md`](serving/README.md) for configuration and GPU
+deployment.
