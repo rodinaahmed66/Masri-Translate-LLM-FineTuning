@@ -231,6 +231,13 @@ src/
   models.py          # tokenizer helpers
   evaluate.py        # BLEU and chrF++ scoring
 
+serving/
+  main.py            # FastAPI gateway to vLLM
+  client.py          # vLLM OpenAI-compatible client
+  prompt.py          # language detection and training prompt
+  schemas.py         # request / response models
+  config.py          # serving settings from environment
+
 data/
   dataset_info.json  # LLaMA-Factory dataset registry
 
@@ -249,3 +256,27 @@ ruff format --check .
 ```
 
 CI runs the same lint and test checks on pushes and pull requests to `main` / `master`.
+
+---
+
+## 9. Serve the model
+
+The `serving/` module is a small FastAPI gateway in front of a vLLM server.
+Start vLLM on the merged checkpoint, then start the API:
+
+```bash
+pip install -e ".[serve]"
+export VLLM_BASE_URL=http://127.0.0.1:8001
+export SERVED_MODEL_NAME=masri-translate
+export API_KEY=change-me
+uvicorn serving.main:app --host 0.0.0.0 --port 8000 --workers 1
+```
+
+```bash
+curl -X POST http://127.0.0.1:8000/v1/translate \
+  -H "Authorization: Bearer change-me" \
+  -H "Content-Type: application/json" \
+  -d '{"text":"Where are you going tonight?","target_lang":"ar"}'
+```
+
+See [`serving/README.md`](serving/README.md) for the full Kaggle setup.
