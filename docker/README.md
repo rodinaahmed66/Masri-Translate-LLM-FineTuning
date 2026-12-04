@@ -100,6 +100,26 @@ The dashboard is provisioned automatically. The vLLM panels only have data when
 Prometheus can reach the `llm` target; when vLLM runs remotely, use the API and
 TTS panels.
 
+### TTFT and time between tokens
+
+The API streams from vLLM, so it records two extra metrics per direction:
+
+| Metric | Meaning |
+|---|---|
+| `llm_ttft_seconds` | time from request to the first token |
+| `llm_inter_token_seconds` | gap between two streamed tokens |
+| `llm_output_tokens_total` | tokens received |
+
+They appear in the dashboard panels **Time to first token p50 / p95** and
+**Time between tokens p50 / p95**, and in the UI status line after a
+translation. To measure raw vLLM on Kaggle, run:
+
+```bash
+python serving/scripts/bench_stream.py
+```
+
+See [`../RUNBOOK.md`](../RUNBOOK.md) for details.
+
 ## Langfuse
 
 Set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` in `.env` to send traces to
