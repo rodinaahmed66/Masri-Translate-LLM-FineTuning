@@ -6,3 +6,8 @@ pydantic-settings>=2.2
 prometheus-client>=0.20
 prometheus-fastapi-instrumentator>=7.0
 langfuse>=3.0,<6
+# FastAPI 0.165 calls opentelemetry._logs.get_logger with positional arguments;
+# opentelemetry-api 1.46 made them keyword-only and breaks every request.
+opentelemetry-api>=1.45,<1.46
+opentelemetry-sdk>=1.45,<1.46
+opentelemetry-exporter-otlp-proto-http>=1.45,<1.46
