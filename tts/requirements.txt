@@ -4,3 +4,6 @@ pydantic>=2.6
 chatterbox-tts==0.1.7
 safetensors==0.5.3
 huggingface_hub>=0.23
+# FastAPI 0.165 calls opentelemetry._logs.get_logger with positional arguments;
+# opentelemetry-api 1.46 made them keyword-only and breaks startup.
+opentelemetry-api>=1.45,<1.46
