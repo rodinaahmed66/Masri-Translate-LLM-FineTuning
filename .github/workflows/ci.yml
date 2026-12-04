@@ -34,4 +34,5 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - run: pip install -e ".[dev]"        # no torch, no llamafactory
+      - run: pip install -r api/requirements.txt
       - run: pytest -v --cov=src --cov-report=term-missing
