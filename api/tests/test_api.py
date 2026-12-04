@@ -14,13 +14,14 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 @pytest.fixture
 def client(monkeypatch):
-    async def fake_translate(client, s, text, direction):
-        return f"[{direction}] {text}"
+    async def fake_stream(client, s, text, direction):
+        yield f"[{direction}] "
+        yield text
 
     async def fake_synth(client, s, text):
         return b"RIFFfake"
 
-    monkeypatch.setattr(llm, "translate", fake_translate)
+    monkeypatch.setattr(llm, "stream_translate", fake_stream)
     monkeypatch.setattr(tts, "synthesize", fake_synth)
     app.dependency_overrides[get_settings] = lambda: Settings(
         API_KEY="k", MAX_INPUT_CHARS=50
@@ -59,7 +60,10 @@ def test_auth_disabled(client):
 def test_translate(client):
     r = client.post("/translate", json={"text": "hi", "direction": "en2ar"}, headers=H)
     assert r.status_code == 200
-    assert r.json()["translation"] == "[en2ar] hi"
+    body = r.json()
+    assert body["translation"] == "[en2ar] hi"
+    assert body["ttft_ms"] >= 0
+    assert body["tokens_per_second"] >= 0
 
 
 def test_bad_direction(client):
@@ -100,8 +104,9 @@ def test_ar2en_has_no_audio(client):
 def test_llm_down_gives_502(client, monkeypatch):
     async def boom(*a, **k):
         raise httpx.ConnectError("down")
+        yield ""  # makes this an async generator
 
-    monkeypatch.setattr(llm, "translate", boom)
+    monkeypatch.setattr(llm, "stream_translate", boom)
     r = client.post("/translate", json={"text": "hi"}, headers=H)
     assert r.status_code == 502
 

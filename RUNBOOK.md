@@ -79,7 +79,50 @@ docker compose --profile load up locust
 Open <http://localhost:8089> and start a test with 1, 5, 10 and 20 users.
 Record RPS, p95 latency and failures.
 
-## 5. Stop
+## 5. Measure TTFT and time between tokens
+
+The API reads vLLM's streamed response, so it can measure both values on every
+`/translate` request:
+
+- **TTFT** — time from sending the request to the first token.
+- **Time between tokens** — gap between two streamed tokens (also called
+  inter-token latency). Tokens per second is derived from the same gaps.
+
+Where to see them:
+
+- The UI status line after **Translate** shows total time, first token time and
+  tokens per second.
+- Grafana has two panels: **Time to first token p50 / p95** and **Time between
+  tokens p50 / p95**.
+- Prometheus exposes `llm_ttft_seconds`, `llm_inter_token_seconds` and
+  `llm_output_tokens_total`, labelled by `direction`.
+
+To measure raw vLLM on Kaggle (without the gateway), run this after vLLM is
+ready:
+
+```bash
+python serving/scripts/bench_stream.py
+```
+
+Example output:
+
+```text
+run 1: ttft=   142 ms  gap= 21.3 ms  speed= 46.9 tok/s  total=1.03 s  tokens=43
+...
+TTFT p50=142 ms
+TTFT p95=151 ms
+time between tokens p50=21.3 ms
+time between tokens p95=23.8 ms
+mean speed=46.9 tok/s
+```
+
+Run it against the public tunnel with:
+
+```bash
+python serving/scripts/bench_stream.py --url https://<your-url>/v1/chat/completions
+```
+
+## 6. Stop
 
 ```bash
 docker compose down

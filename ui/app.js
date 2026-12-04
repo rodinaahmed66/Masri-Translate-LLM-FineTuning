@@ -110,7 +110,11 @@ async function translate() {
     const data = await response.json();
     els.output.value = data.translation;
     els.speak.disabled = !data.translation;
-    setStatus(`Done in ${Math.round(data.latency_ms)} ms`);
+    setStatus(
+      `Done in ${Math.round(data.latency_ms)} ms · ` +
+        `first token ${Math.round(data.ttft_ms)} ms · ` +
+        `${data.tokens_per_second.toFixed(1)} tok/s`
+    );
   } catch (error) {
     setStatus(error.message, true);
   } finally {

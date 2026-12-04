@@ -12,3 +12,5 @@ class TranslateResponse(BaseModel):
     translation: str
     direction: Direction
     latency_ms: float
+    ttft_ms: float = 0.0
+    tokens_per_second: float = 0.0

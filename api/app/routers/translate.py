@@ -20,9 +20,11 @@ async def translate(
     s: Settings = Depends(get_settings),
 ) -> TranslateResponse:
     enforce_input_length(req.text, s)
-    out, ms = await translate_text(http, s, req.text, req.direction)
+    result = await translate_text(http, s, req.text, req.direction)
     return TranslateResponse(
-        translation=out,
+        translation=result.text,
         direction=req.direction,
-        latency_ms=round(ms, 1),
+        latency_ms=round(result.total_ms, 1),
+        ttft_ms=round(result.ttft_ms, 1),
+        tokens_per_second=round(result.tokens_per_second, 1),
     )
