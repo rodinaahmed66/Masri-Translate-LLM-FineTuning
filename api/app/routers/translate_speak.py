@@ -22,13 +22,15 @@ async def translate_speak(
     s: Settings = Depends(get_settings),
 ) -> TranslateSpeakResponse:
     enforce_input_length(req.text, s)
-    out, ms = await translate_text(http, s, req.text, req.direction)
+    result = await translate_text(http, s, req.text, req.direction)
 
     # The TTS speaks Egyptian Arabic, so only en2ar output is voiced.
-    audio = await synthesize(http, s, out) if req.direction == "en2ar" else b""
+    audio = await synthesize(http, s, result.text) if req.direction == "en2ar" else b""
     return TranslateSpeakResponse(
-        translation=out,
+        translation=result.text,
         direction=req.direction,
-        latency_ms=round(ms, 1),
+        latency_ms=round(result.total_ms, 1),
+        ttft_ms=round(result.ttft_ms, 1),
+        tokens_per_second=round(result.tokens_per_second, 1),
         audio_base64=base64.b64encode(audio).decode(),
     )
