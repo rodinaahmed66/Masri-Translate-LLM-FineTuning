@@ -20,8 +20,8 @@ services:
     volumes:
       - ../ui:/srv/ui:ro
     ports: ["8000:8000"]
-    depends_on:
-      tts: {condition: service_healthy}
+    # Start even while TTS is still loading; /speak returns 502 until it is ready.
+    depends_on: [tts]
 
   tts:
     build: ../tts
