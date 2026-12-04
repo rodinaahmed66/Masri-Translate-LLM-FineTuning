@@ -19,6 +19,11 @@ from pydantic import BaseModel
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("tts")
 
+# An empty HF_TOKEN makes huggingface_hub send "Authorization: Bearer " and
+# crash at startup. Treat an empty value as unset.
+if not os.getenv("HF_TOKEN"):
+    os.environ.pop("HF_TOKEN", None)
+
 BACKEND = os.getenv("TTS_BACKEND", "stub").lower()
 DEVICE = os.getenv("TTS_DEVICE", "cpu")
 MODEL_ID = os.getenv("NAMAA_MODEL_ID", "NAMAA-Space/NAMAA-Egyptian-TTS")
