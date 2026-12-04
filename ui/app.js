@@ -141,19 +141,30 @@ async function speak() {
     await els.player.play();
     setStatus("Playing...");
   } catch (error) {
-    setStatus(error.message, true);
+    // NAMAA can still be loading; fall back to the browser voice.
+    if (speakText(text, "ar-EG")) {
+      setStatus("NAMAA is still loading — using the browser voice.");
+    } else {
+      setStatus(error.message, true);
+    }
   }
 }
 
-function speakEnglish(text) {
+function speakText(text, lang) {
   if (!("speechSynthesis" in window)) {
-    setStatus("This browser cannot speak English.", true);
-    return;
+    return false;
   }
 
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "en-US";
+  utterance.lang = lang;
   window.speechSynthesis.speak(utterance);
+  return true;
+}
+
+function speakEnglish(text) {
+  if (!speakText(text, "en-US")) {
+    setStatus("This browser cannot speak English.", true);
+  }
 }
 
 els.swap.addEventListener("click", () => {
