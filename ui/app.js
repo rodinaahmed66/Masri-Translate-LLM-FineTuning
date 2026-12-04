@@ -11,7 +11,6 @@ const els = {
   translate: document.getElementById("translate"),
   speak: document.getElementById("speak"),
   status: document.getElementById("status"),
-  apiKey: document.getElementById("api-key"),
   player: document.getElementById("player"),
 };
 
@@ -32,17 +31,8 @@ const LABELS = {
   },
 };
 
-function apiKey() {
-  return els.apiKey.value.trim() || localStorage.getItem("apiKey") || "";
-}
-
 function headers() {
-  const result = { "content-type": "application/json" };
-  const key = apiKey();
-  if (key) {
-    result["x-api-key"] = key;
-  }
-  return result;
+  return { "content-type": "application/json" };
 }
 
 function setStatus(text, isError = false) {
@@ -179,11 +169,6 @@ els.input.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
     translate();
   }
-});
-
-els.apiKey.value = localStorage.getItem("apiKey") || "";
-els.apiKey.addEventListener("change", () => {
-  localStorage.setItem("apiKey", els.apiKey.value.trim());
 });
 
 setDirection("en2ar");
