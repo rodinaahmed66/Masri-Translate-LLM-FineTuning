@@ -37,6 +37,12 @@ def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
 
 
+def test_root_redirects(client):
+    r = client.get("/", follow_redirects=False)
+    assert r.status_code in (302, 307)
+    assert r.headers["location"] == "/docs"
+
+
 def test_auth_required(client):
     r = client.post("/translate", json={"text": "hi"})
     assert r.status_code == 401
