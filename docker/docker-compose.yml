@@ -30,8 +30,9 @@ services:
       - TTS_DEVICE=${TTS_DEVICE:-cpu}
       - TTS_REF_AUDIO=${TTS_REF_AUDIO:-}
       - HF_TOKEN=${HF_TOKEN:-}
-      # Xet downloads can stall; plain HTTP is slower but reliable.
+      # Large model files stall on slow links; allow a longer read timeout.
       - HF_HUB_DISABLE_XET=1
+      - HF_HUB_DOWNLOAD_TIMEOUT=120
     volumes:
       - hf_cache:/root/.cache/huggingface
       - tts_cache:/tmp/tts_cache
