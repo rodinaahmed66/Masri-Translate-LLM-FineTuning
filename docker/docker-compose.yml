@@ -11,7 +11,8 @@ services:
       - LLM_MODEL=${SERVED_MODEL_NAME:-masri}
       - TTS_URL=http://tts:8001/synthesize
       - API_KEY=${API_KEY:-}
-      - MAX_INPUT_CHARS=${MAX_INPUT_CHARS:-1000}
+      - MAX_INPUT_CHARS=${MAX_INPUT_CHARS:-2048}
+      - MAX_NEW_TOKENS=${MAX_NEW_TOKENS:-512}
       - REPETITION_PENALTY=${REPETITION_PENALTY:-1.05}
       - UI_DIR=/srv/ui
       - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY:-}
@@ -54,7 +55,7 @@ services:
       - --dtype
       - float16
       - --max-model-len
-      - "1024"
+      - "2048"
       - --gpu-memory-utilization
       - "0.75"
       - --max-num-seqs
