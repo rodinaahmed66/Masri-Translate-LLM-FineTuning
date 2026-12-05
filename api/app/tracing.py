@@ -12,7 +12,10 @@ log = logging.getLogger("api")
 
 PUBLIC_KEY = os.getenv("LANGFUSE_PUBLIC_KEY", "")
 SECRET_KEY = os.getenv("LANGFUSE_SECRET_KEY", "")
-HOST = os.getenv("LANGFUSE_HOST", "https://cloud.langfuse.com")
+# Langfuse 5.x reads LANGFUSE_BASE_URL; keep LANGFUSE_HOST as a fallback.
+HOST = os.getenv("LANGFUSE_BASE_URL") or os.getenv(
+    "LANGFUSE_HOST", "https://cloud.langfuse.com"
+)
 
 try:
     from langfuse import get_client
@@ -25,7 +28,7 @@ client = None
 if enabled:
     os.environ.setdefault("LANGFUSE_PUBLIC_KEY", PUBLIC_KEY)
     os.environ.setdefault("LANGFUSE_SECRET_KEY", SECRET_KEY)
-    os.environ.setdefault("LANGFUSE_HOST", HOST)
+    os.environ.setdefault("LANGFUSE_BASE_URL", HOST)
     client = get_client()
 
 
@@ -38,3 +41,9 @@ def span(name: str, input_data: dict):
         name=name,
         input=input_data,
     )
+
+
+def flush() -> None:
+    """Send buffered traces before the process exits."""
+    if client is not None:
+        client.flush()
