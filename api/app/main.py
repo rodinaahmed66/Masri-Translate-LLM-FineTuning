@@ -10,6 +10,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 
 from .errors import UpstreamError, upstream_error_handler
 from .routers import health, speak, translate, translate_speak
+from . import tracing
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -25,6 +26,7 @@ def create_app() -> FastAPI:
         )
         yield
         await app.state.http.aclose()
+        tracing.flush()
 
     app = FastAPI(title="Masri Translate API", version="1.0.0", lifespan=lifespan)
     app.add_exception_handler(UpstreamError, upstream_error_handler)
