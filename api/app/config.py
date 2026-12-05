@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     TTS_TIMEOUT: float = 180.0
 
     API_KEY: str = ""  # empty = auth disabled
-    MAX_INPUT_CHARS: int = 1000
+    MAX_INPUT_CHARS: int = 2048
 
 
 @lru_cache
