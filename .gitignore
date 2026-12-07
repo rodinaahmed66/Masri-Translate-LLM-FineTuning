@@ -231,8 +231,5 @@ wandb/
 
 
 
-# Local OpenCode config & skills (personal, not shared)
-.opencode/
-
-# Local scratch bundle (not part of the repo)
-all/
+# Local OpenCode skills
+.opencode/skills/

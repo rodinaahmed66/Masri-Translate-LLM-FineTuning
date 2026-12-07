@@ -249,13 +249,3 @@ ruff format --check .
 ```
 
 CI runs the same lint and test checks on pushes and pull requests to `main` / `master`.
-
----
-
-## 9. Serving
-
-The serving stack lives in `serving/` (vLLM), `api/` (FastAPI gateway), `tts/`
-(NAMAA Egyptian Arabic speech), `ui/` (web app), `monitoring/` (Prometheus +
-Grafana), `locust/` (load tests) and `docker/` (compose).
-
-See [RUNBOOK.md](RUNBOOK.md) for the full run guide.
