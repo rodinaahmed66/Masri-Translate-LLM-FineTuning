@@ -20,7 +20,7 @@ def make_settings() -> Settings:
         LLM_TIMEOUT=1,
         MAX_NEW_TOKENS=16,
         REPETITION_PENALTY=1.0,
-        TTS_URL="http://tts/synthesize",
+        TTS_URL="http://tts/speak",
         TTS_TIMEOUT=1,
         API_KEY="k",
         MAX_INPUT_CHARS=50,
@@ -40,11 +40,11 @@ def client(monkeypatch):
             tokens=3,
         )
 
-    async def fake_synth(client, s, text):
+    async def fake_speak(client, s, text):
         return b"RIFFfake"
 
     monkeypatch.setattr(llm, "translate", fake_translate)
-    monkeypatch.setattr(tts, "synthesize", fake_synth)
+    monkeypatch.setattr(tts, "speak", fake_speak)
     app.dependency_overrides[get_settings] = make_settings
     with TestClient(app) as c:
         yield c
