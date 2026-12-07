@@ -6,4 +6,3 @@ prometheus-fastapi-instrumentator>=7.0
 chatterbox-tts
 safetensors
 huggingface_hub
-pydantic-settings>=2.2

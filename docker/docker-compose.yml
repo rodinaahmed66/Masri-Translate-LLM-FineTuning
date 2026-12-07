@@ -13,7 +13,7 @@ services:
         - CMD
         - python
         - -c
-        - import urllib.request;urllib.request.urlopen('http://localhost:8001/ready')
+        - import urllib.request;urllib.request.urlopen('http://localhost:8001/health')
       interval: 15s
       timeout: 5s
       retries: 20

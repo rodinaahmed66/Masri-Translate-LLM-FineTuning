@@ -6,8 +6,9 @@ COPY requirements.txt .
 # CPU torch: the 4 GB GPU is reserved for vLLM
 RUN pip install --no-cache-dir torch torchaudio --index-url https://download.pytorch.org/whl/cpu \
  && pip install --no-cache-dir -r requirements.txt
-COPY app ./app
+COPY server.py engine.py ./
+COPY routers ./routers
 # put your reference voice clip here (you must have the right to use it):
 # COPY reference_egyptian.wav .
 EXPOSE 8001
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001"]
+CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8001"]
