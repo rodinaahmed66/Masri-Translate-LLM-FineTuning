@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from .. import metrics, tts
 from ..config import Settings, get_settings
 from ..deps import auth, check_len
-from ..schemas import SpeakRequest
+from ..schema.translation import SpeakRequest
 
 log = logging.getLogger("api")
 router = APIRouter()
