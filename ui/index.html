@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Masri Translate</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="card">
+      <header class="header">
+        <h1>Masri Translate</h1>
+        <p>Egyptian Arabic <span aria-hidden="true">↔</span> English</p>
+      </header>
+
+      <div class="toolbar" role="group" aria-label="Translation direction">
+        <button class="direction is-active" data-direction="en2ar" type="button">
+          English → Masri
+        </button>
+        <button class="swap" id="swap" type="button" aria-label="Swap direction" title="Swap direction">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 7h10l-3-3M17 17H7l3 3" />
+          </svg>
+        </button>
+        <button class="direction" data-direction="ar2en" type="button">
+          Masri → English
+        </button>
+      </div>
+
+      <section class="panes">
+        <div class="pane">
+          <label for="input" id="input-label">English</label>
+          <textarea id="input" maxlength="1000" placeholder="Type English text..."></textarea>
+          <div class="counter"><span id="count">0</span>/1000</div>
+        </div>
+
+        <div class="pane">
+          <label for="output" id="output-label">Egyptian Arabic</label>
+          <div class="output-wrap">
+            <textarea id="output" readonly placeholder="Translation appears here..."></textarea>
+            <button
+              id="speak"
+              class="icon-btn"
+              type="button"
+              aria-label="Speak translation"
+              title="Speak translation"
+              disabled
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 9v6h4l5 4V5L8 9H4z" />
+                <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" />
+              </svg>
+            </button>
+          </div>
+          <div class="status" id="status" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <button id="translate" class="translate-btn" type="button">Translate</button>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
