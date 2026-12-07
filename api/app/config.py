@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     API_KEY: str
     MAX_INPUT_CHARS: int
 
+    LANGFUSE_PUBLIC_KEY: str
+    LANGFUSE_SECRET_KEY: str
+    LANGFUSE_BASE_URL: str
+
 
 @lru_cache
 def get_settings() -> Settings:
