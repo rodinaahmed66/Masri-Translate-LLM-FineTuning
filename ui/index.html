@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f766e" />
+    <title>Masri Translate</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="header">
+        <h1>Masri Translate</h1>
+        <p>English &#8646; Egyptian Arabic</p>
+      </header>
+
+      <section class="panels">
+        <div class="panel">
+          <label id="input-label" for="input">English</label>
+          <textarea id="input" dir="ltr" placeholder="Type English text..."></textarea>
+        </div>
+
+        <button
+          id="swap"
+          class="swap"
+          type="button"
+          title="Swap direction"
+          aria-label="Swap direction"
+        >
+          &#8646;
+        </button>
+
+        <div class="panel">
+          <div class="panel-head">
+            <label id="output-label" for="output">Egyptian Arabic</label>
+            <button
+              id="speak"
+              class="icon-button"
+              type="button"
+              title="Speak translation"
+              aria-label="Speak translation"
+              disabled
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path
+                  d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
+          </div>
+          <textarea id="output" dir="rtl" readonly placeholder="الترجمة..."></textarea>
+        </div>
+      </section>
+
+      <div class="actions">
+        <button id="translate" class="primary" type="button">Translate</button>
+        <span id="status" class="status" role="status"></span>
+      </div>
+    </main>
+
+    <audio id="player" hidden></audio>
+    <script src="app.js"></script>
+  </body>
+</html>

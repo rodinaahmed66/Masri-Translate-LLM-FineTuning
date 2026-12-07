@@ -1,7 +1,9 @@
 fastapi>=0.110
 uvicorn[standard]>=0.29
 pydantic>=2.6
-# real backend (TTS_BACKEND=namaa):
-chatterbox-tts
-safetensors
-huggingface_hub
+chatterbox-tts==0.1.7
+safetensors==0.5.3
+huggingface_hub>=0.23
+# FastAPI 0.165 calls opentelemetry._logs.get_logger with positional arguments;
+# opentelemetry-api 1.46 made them keyword-only and breaks startup.
+opentelemetry-api>=1.45,<1.46
