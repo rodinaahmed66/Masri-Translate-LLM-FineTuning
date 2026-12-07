@@ -1,0 +1,89 @@
+name: masri-translate
+
+services:
+  tts:
+    build:
+      context: ../tts
+    environment:
+      - TTS_BACKEND=${TTS_BACKEND:-stub}
+      - TTS_REF_AUDIO=${TTS_REF_AUDIO:-/app/reference_egyptian.wav}
+      - HF_TOKEN=${HF_TOKEN:-}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request;urllib.request.urlopen('http://localhost:8001/health')
+      interval: 15s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
+    env_file:
+      - ../api/.env
+    environment:
+      - TTS_URL=http://tts:8001/synthesize
+    ports:
+      - "8000:8000"
+    depends_on:
+      tts:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request;urllib.request.urlopen('http://localhost:8000/health')
+      interval: 20s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  locust:
+    image: locustio/locust:latest
+    profiles:
+      - load
+    command: -f /mnt/locust/locustfile.py --host http://api:8000
+    env_file:
+      - ../api/.env
+    environment:
+      - DATA_DIR=/mnt/data
+    volumes:
+      - ../loadtest:/mnt/locust:ro
+      - ../data:/mnt/data:ro
+    ports:
+      - "8089:8089"
+    depends_on:
+      - api
+
+volumes:
+  prometheus_data:
+  grafana_data:
