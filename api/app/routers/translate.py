@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from .. import llm, metrics, tracing
 from ..config import Settings, get_settings
 from ..deps import auth, check_len
-from ..schemas import TranslateRequest, TranslateResponse
+from ..schema.translation import TranslateRequest, TranslateResponse
 
 log = logging.getLogger("api")
 router = APIRouter()
