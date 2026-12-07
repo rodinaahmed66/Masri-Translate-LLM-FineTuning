@@ -60,9 +60,7 @@ def main():
         return r.json()["choices"][0]["message"]["content"]
 
     for tag in ("en2ar", "ar2en"):
-        rows = json.load(
-            open(os.path.join(a.data_dir, f"test_{tag}.json"), encoding="utf-8")
-        )
+        rows = json.load(open(os.path.join(a.data_dir, f"test_{tag}.json"), encoding="utf-8"))
         rows = rows[: a.max_samples]
         with ThreadPoolExecutor(a.concurrency) as ex:
             preds = list(ex.map(call, rows))
