@@ -1,6 +1,6 @@
 import logging
 import time
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from pathlib import Path
 
 import httpx
@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 from prometheus_fastapi_instrumentator import Instrumentator
 
-from . import llm, metrics, tts
+from . import llm, metrics, tracing, tts
 from .config import Settings, get_settings
 from .schemas import SpeakRequest, TranslateRequest, TranslateResponse
 
@@ -19,7 +19,9 @@ log = logging.getLogger("api")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.http = httpx.AsyncClient(limits=httpx.Limits(max_connections=100))
+    app.state.langfuse = None
     yield
+    tracing.shutdown(app)
     await app.state.http.aclose()
 
 
@@ -53,13 +55,56 @@ def record_translation(result: llm.Translation, direction: str, elapsed: float):
 @app.post("/translate", response_model=TranslateResponse, dependencies=[Depends(auth)])
 async def translate(req: TranslateRequest, s: Settings = Depends(get_settings)):
     check_len(req.text, s)
+    langfuse = tracing.get_client(app, s)
     start = time.perf_counter()
-    try:
-        result = await llm.translate(app.state.http, s, req.text, req.direction)
-    except httpx.HTTPError as e:
-        metrics.UPSTREAM_ERRORS.labels("llm").inc()
-        log.error("llm error: %s", e)
-        raise HTTPException(502, "translation backend unavailable")
+
+    span_context = (
+        langfuse.start_as_current_observation(
+            as_type="span",
+            name="translate",
+            input={"text": req.text, "direction": req.direction},
+        )
+        if langfuse
+        else nullcontext()
+    )
+
+    with span_context as span:
+        generation_context = (
+            langfuse.start_as_current_observation(
+                as_type="generation",
+                name="llm-response",
+                model=s.LLM_MODEL,
+                input={"text": req.text, "direction": req.direction},
+            )
+            if langfuse
+            else nullcontext()
+        )
+
+        with generation_context as generation:
+            try:
+                result = await llm.translate(app.state.http, s, req.text, req.direction)
+            except httpx.HTTPError as e:
+                metrics.UPSTREAM_ERRORS.labels("llm").inc()
+                log.error("llm error: %s", e)
+                raise HTTPException(502, "translation backend unavailable")
+
+            if generation is not None:
+                mean_gap = (
+                    sum(result.token_gaps) / len(result.token_gaps)
+                    if result.token_gaps
+                    else 0.0
+                )
+                generation.update(
+                    output=result.text,
+                    usage_details={"output_tokens": result.tokens},
+                    metadata={
+                        "ttft_s": round(result.ttft_s, 3),
+                        "mean_token_gap_s": round(mean_gap, 3),
+                    },
+                )
+
+        if span is not None:
+            span.update(output=result.text)
 
     elapsed = time.perf_counter() - start
     metrics.TRANSLATE_LATENCY.labels(req.direction).observe(elapsed)

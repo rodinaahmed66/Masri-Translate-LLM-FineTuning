@@ -24,6 +24,9 @@ def make_settings() -> Settings:
         TTS_TIMEOUT=1,
         API_KEY="k",
         MAX_INPUT_CHARS=50,
+        LANGFUSE_PUBLIC_KEY="",
+        LANGFUSE_SECRET_KEY="",
+        LANGFUSE_BASE_URL="",
     )
 
 
