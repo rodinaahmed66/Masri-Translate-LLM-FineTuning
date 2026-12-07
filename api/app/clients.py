@@ -5,7 +5,11 @@ from dataclasses import dataclass, field
 import httpx
 
 from .config import Settings
-from .prompts import build_messages
+
+INSTRUCTIONS = {
+    "en2ar": "Translate the following English text into Egyptian Arabic",
+    "ar2en": "Translate the following Egyptian Arabic text into English",
+}
 
 
 @dataclass
@@ -16,13 +20,19 @@ class Translation:
     tokens: int = 0
 
 
-async def translate(client: httpx.AsyncClient, s: Settings, text: str, direction: str) -> Translation:
+def build_messages(text: str, direction: str) -> list[dict]:
+    return [{"role": "user", "content": f"{INSTRUCTIONS[direction]}\n{text}"}]
+
+
+async def translate(
+    client: httpx.AsyncClient, settings: Settings, text: str, direction: str
+) -> Translation:
     payload = {
-        "model": s.LLM_MODEL,
+        "model": settings.LLM_MODEL,
         "messages": build_messages(text, direction),
         "temperature": 0,
-        "max_tokens": s.MAX_NEW_TOKENS,
-        "repetition_penalty": s.REPETITION_PENALTY,
+        "max_tokens": settings.MAX_NEW_TOKENS,
+        "repetition_penalty": settings.REPETITION_PENALTY,
         "stream": True,
     }
 
@@ -32,11 +42,14 @@ async def translate(client: httpx.AsyncClient, s: Settings, text: str, direction
     parts: list[str] = []
     gaps: list[float] = []
 
-    async with client.stream("POST", s.LLM_URL, json=payload, timeout=s.LLM_TIMEOUT) as r:
-        r.raise_for_status()
-        async for line in r.aiter_lines():
+    async with client.stream(
+        "POST", settings.LLM_URL, json=payload, timeout=settings.LLM_TIMEOUT
+    ) as response:
+        response.raise_for_status()
+        async for line in response.aiter_lines():
             if not line.startswith("data:"):
                 continue
+
             data = line[5:].strip()
             if data == "[DONE]":
                 break

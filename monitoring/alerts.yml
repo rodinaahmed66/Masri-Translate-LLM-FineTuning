@@ -10,15 +10,6 @@ groups:
           summary: Translation API is down
           description: Prometheus cannot scrape the API service.
 
-      - alert: TtsDown
-        expr: up{job="tts"} == 0
-        for: 2m
-        labels:
-          severity: critical
-        annotations:
-          summary: TTS service is down
-          description: Prometheus cannot scrape the TTS service.
-
       - alert: HighErrorRate
         expr: |
           (

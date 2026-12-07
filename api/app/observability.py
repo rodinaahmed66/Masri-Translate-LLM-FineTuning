@@ -1,4 +1,7 @@
+from langfuse import Langfuse
 from prometheus_client import Counter, Histogram
+
+from .config import Settings
 
 LATENCY_BUCKETS = (0.05, 0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 8, 13, 21, 34, 60)
 TOKEN_BUCKETS = (0.001, 0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.08, 0.12, 0.2, 0.3, 0.5, 1)
@@ -42,3 +45,27 @@ UPSTREAM_ERRORS = Counter(
     "Errors returned by the LLM or TTS service",
     ["service"],
 )
+
+
+def get_langfuse(app, settings: Settings) -> Langfuse | None:
+    client = getattr(app.state, "langfuse", None)
+    if client is not None:
+        return client
+
+    if not settings.LANGFUSE_PUBLIC_KEY or not settings.LANGFUSE_SECRET_KEY:
+        return None
+
+    client = Langfuse(
+        public_key=settings.LANGFUSE_PUBLIC_KEY,
+        secret_key=settings.LANGFUSE_SECRET_KEY,
+        base_url=settings.LANGFUSE_BASE_URL,
+    )
+    app.state.langfuse = client
+    return client
+
+
+def shutdown_langfuse(app) -> None:
+    client = getattr(app.state, "langfuse", None)
+    if client is not None:
+        client.shutdown()
+        app.state.langfuse = None

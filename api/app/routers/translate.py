@@ -5,31 +5,40 @@ from contextlib import nullcontext
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from .. import llm, metrics, tracing
+from ..clients import translate as translate_text
 from ..config import Settings, get_settings
 from ..deps import auth, check_len
-from ..schema.translation import TranslateRequest, TranslateResponse
+from ..observability import (
+    LLM_OUTPUT_TOKENS,
+    LLM_RESPONSE_LATENCY,
+    LLM_TOKEN_GAP,
+    LLM_TTFT,
+    TRANSLATE_LATENCY,
+    UPSTREAM_ERRORS,
+    get_langfuse,
+)
+from ..schemas import TranslateRequest, TranslateResponse
 
 log = logging.getLogger("api")
 router = APIRouter()
 
 
-def record_translation(result: llm.Translation, direction: str, elapsed: float):
-    metrics.LLM_RESPONSE_LATENCY.labels(direction).observe(elapsed)
-    metrics.LLM_TTFT.labels(direction).observe(result.ttft_s)
-    metrics.LLM_OUTPUT_TOKENS.labels(direction).inc(result.tokens)
+def record_translation(result, direction: str, elapsed: float) -> None:
+    LLM_RESPONSE_LATENCY.labels(direction).observe(elapsed)
+    LLM_TTFT.labels(direction).observe(result.ttft_s)
+    LLM_OUTPUT_TOKENS.labels(direction).inc(result.tokens)
     for gap in result.token_gaps:
-        metrics.LLM_TOKEN_GAP.labels(direction).observe(gap)
+        LLM_TOKEN_GAP.labels(direction).observe(gap)
 
 
 @router.post("/translate", response_model=TranslateResponse, dependencies=[Depends(auth)])
 async def translate(
     req: TranslateRequest,
     request: Request,
-    s: Settings = Depends(get_settings),
+    settings: Settings = Depends(get_settings),
 ):
-    check_len(req.text, s)
-    langfuse = tracing.get_client(request.app, s)
+    check_len(req.text, settings)
+    langfuse = get_langfuse(request.app, settings)
     start = time.perf_counter()
 
     span_context = (
@@ -47,7 +56,7 @@ async def translate(
             langfuse.start_as_current_observation(
                 as_type="generation",
                 name="llm-response",
-                model=s.LLM_MODEL,
+                model=settings.LLM_MODEL,
                 input={"text": req.text, "direction": req.direction},
             )
             if langfuse
@@ -56,12 +65,12 @@ async def translate(
 
         with generation_context as generation:
             try:
-                result = await llm.translate(
-                    request.app.state.http, s, req.text, req.direction
+                result = await translate_text(
+                    request.app.state.http, settings, req.text, req.direction
                 )
-            except httpx.HTTPError as e:
-                metrics.UPSTREAM_ERRORS.labels("llm").inc()
-                log.error("llm error: %s", e)
+            except httpx.HTTPError as error:
+                UPSTREAM_ERRORS.labels("llm").inc()
+                log.error("llm error: %s", error)
                 raise HTTPException(502, "translation backend unavailable")
 
             if generation is not None:
@@ -83,7 +92,7 @@ async def translate(
             span.update(output=result.text)
 
     elapsed = time.perf_counter() - start
-    metrics.TRANSLATE_LATENCY.labels(req.direction).observe(elapsed)
+    TRANSLATE_LATENCY.labels(req.direction).observe(elapsed)
     record_translation(result, req.direction, elapsed)
     return TranslateResponse(
         translation=result.text,
