@@ -47,8 +47,8 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
-testpaths = ["tests"]
+pythonpath = [".", "api"]
+testpaths = ["tests", "api/tests"]
 addopts = "-ra"
 
 [tool.ruff]
