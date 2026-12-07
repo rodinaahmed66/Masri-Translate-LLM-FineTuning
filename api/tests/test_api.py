@@ -94,3 +94,9 @@ def test_prompt_format():
             "content": "Translate the following English text into Egyptian Arabic\nhello",
         }
     ]
+
+
+def test_ui(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "Masri Translate" in r.text

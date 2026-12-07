@@ -1,9 +1,11 @@
 import logging
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Response
+from fastapi.staticfiles import StaticFiles
 
 from . import llm, tts
 from .config import Settings, get_settings
@@ -64,3 +66,11 @@ async def speak(req: SpeakRequest, s: Settings = Depends(get_settings)):
         log.error("tts error: %s", e)
         raise HTTPException(502, "tts backend unavailable")
     return Response(audio, media_type="audio/wav")
+
+
+ui_dir = Path(__file__).resolve().parents[2] / "ui"
+if not ui_dir.is_dir():
+    ui_dir = Path("ui")
+
+if ui_dir.is_dir():
+    app.mount("/", StaticFiles(directory=ui_dir, html=True), name="ui")
