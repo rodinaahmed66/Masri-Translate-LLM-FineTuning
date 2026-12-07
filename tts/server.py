@@ -13,6 +13,7 @@ import wave
 
 from fastapi import FastAPI
 from fastapi.responses import Response
+from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel
 
 BACKEND = os.getenv("TTS_BACKEND", "stub")
@@ -21,6 +22,7 @@ CACHE_DIR = os.getenv("TTS_CACHE_DIR", "/tmp/tts_cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
 app = FastAPI(title="TTS service")
+Instrumentator().instrument(app).expose(app, include_in_schema=False)
 lock = asyncio.Semaphore(1)
 _model = None
 

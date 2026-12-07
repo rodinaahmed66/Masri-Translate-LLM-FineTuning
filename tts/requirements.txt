@@ -1,6 +1,7 @@
 fastapi>=0.110
 uvicorn[standard]>=0.29
 pydantic>=2.6
+prometheus-fastapi-instrumentator>=7.0
 # real backend (TTS_BACKEND=namaa):
 chatterbox-tts
 safetensors
