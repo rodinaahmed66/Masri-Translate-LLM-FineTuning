@@ -6,8 +6,9 @@ from pathlib import Path
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
+from prometheus_fastapi_instrumentator import Instrumentator
 
-from . import llm, tts
+from . import llm, metrics, tts
 from .config import Settings, get_settings
 from .schemas import SpeakRequest, TranslateRequest, TranslateResponse
 
@@ -23,6 +24,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Masri Translate API", version="1.0.0", lifespan=lifespan)
+Instrumentator().instrument(app).expose(app, include_in_schema=False)
 
 
 def auth(x_api_key: str = Header(default=""), s: Settings = Depends(get_settings)):
@@ -40,31 +42,47 @@ def health():
     return {"status": "ok"}
 
 
+def record_translation(result: llm.Translation, direction: str, elapsed: float):
+    metrics.LLM_RESPONSE_LATENCY.labels(direction).observe(elapsed)
+    metrics.LLM_TTFT.labels(direction).observe(result.ttft_s)
+    metrics.LLM_OUTPUT_TOKENS.labels(direction).inc(result.tokens)
+    for gap in result.token_gaps:
+        metrics.LLM_TOKEN_GAP.labels(direction).observe(gap)
+
+
 @app.post("/translate", response_model=TranslateResponse, dependencies=[Depends(auth)])
 async def translate(req: TranslateRequest, s: Settings = Depends(get_settings)):
     check_len(req.text, s)
     start = time.perf_counter()
     try:
-        out = await llm.translate(app.state.http, s, req.text, req.direction)
+        result = await llm.translate(app.state.http, s, req.text, req.direction)
     except httpx.HTTPError as e:
+        metrics.UPSTREAM_ERRORS.labels("llm").inc()
         log.error("llm error: %s", e)
         raise HTTPException(502, "translation backend unavailable")
-    ms = (time.perf_counter() - start) * 1000
+
+    elapsed = time.perf_counter() - start
+    metrics.TRANSLATE_LATENCY.labels(req.direction).observe(elapsed)
+    record_translation(result, req.direction, elapsed)
     return TranslateResponse(
-        translation=out,
+        translation=result.text,
         direction=req.direction,
-        latency_ms=round(ms, 1),
+        latency_ms=round(elapsed * 1000, 1),
     )
 
 
 @app.post("/speak", dependencies=[Depends(auth)])
 async def speak(req: SpeakRequest, s: Settings = Depends(get_settings)):
     check_len(req.text, s)
+    start = time.perf_counter()
     try:
         audio = await tts.synthesize(app.state.http, s, req.text)
     except httpx.HTTPError as e:
+        metrics.UPSTREAM_ERRORS.labels("tts").inc()
         log.error("tts error: %s", e)
         raise HTTPException(502, "tts backend unavailable")
+
+    metrics.TTS_LATENCY.observe(time.perf_counter() - start)
     return Response(audio, media_type="audio/wav")
 
 

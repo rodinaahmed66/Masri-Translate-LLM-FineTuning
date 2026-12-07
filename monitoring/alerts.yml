@@ -1,0 +1,82 @@
+groups:
+  - name: masri-translate
+    rules:
+      - alert: ApiDown
+        expr: up{job="api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Translation API is down
+          description: Prometheus cannot scrape the API service.
+
+      - alert: TtsDown
+        expr: up{job="tts"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: TTS service is down
+          description: Prometheus cannot scrape the TTS service.
+
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{job="api", status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(http_requests_total{job="api"}[5m])), 0.001)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: API error rate is above 5%
+          description: More than 5% of API requests are returning 5xx responses.
+
+      - alert: HighTranslateLatency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(translate_request_latency_seconds_bucket[5m])) by (le)
+          ) > 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Translation p95 latency is above 3 seconds
+          description: The translate endpoint is slower than the target.
+
+      - alert: HighTimeToFirstToken
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(llm_time_to_first_token_seconds_bucket[5m])) by (le)
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: p95 time to first token is above 1 second
+          description: The model takes too long to start responding.
+
+      - alert: HighTimeBetweenTokens
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(llm_time_between_tokens_seconds_bucket[5m])) by (le)
+          ) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: p95 time between tokens is above 200 ms
+          description: Token generation is slower than the target.
+
+      - alert: UpstreamErrors
+        expr: sum(rate(upstream_errors_total[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: LLM or TTS upstream errors detected
+          description: The API is receiving errors from an upstream service.

@@ -30,7 +30,12 @@ def make_settings() -> Settings:
 @pytest.fixture
 def client(monkeypatch):
     async def fake_translate(client, s, text, direction):
-        return f"[{direction}] {text}"
+        return llm.Translation(
+            text=f"[{direction}] {text}",
+            ttft_s=0.01,
+            token_gaps=[0.01, 0.01],
+            tokens=3,
+        )
 
     async def fake_synth(client, s, text):
         return b"RIFFfake"
@@ -48,6 +53,10 @@ H = {"x-api-key": "k"}
 
 def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_metrics(client):
+    assert client.get("/metrics").status_code == 200
 
 
 def test_auth_required(client):
