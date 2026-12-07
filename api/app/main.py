@@ -7,18 +7,23 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from prometheus_fastapi_instrumentator import Instrumentator
 
-from . import tracing
+from .config import get_settings
+from .observability import shutdown_langfuse
 from .routers import health, speak, translate
+from .tts_engine import load_model
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    settings = get_settings()
+    app.state.settings = settings
     app.state.http = httpx.AsyncClient(limits=httpx.Limits(max_connections=100))
     app.state.langfuse = None
+    await load_model(settings)
     yield
-    tracing.shutdown(app)
+    shutdown_langfuse(app)
     await app.state.http.aclose()
 
 

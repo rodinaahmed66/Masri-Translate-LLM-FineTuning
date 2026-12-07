@@ -1,24 +1,6 @@
 name: masri-translate
 
 services:
-  tts:
-    build:
-      context: ../tts
-    environment:
-      - TTS_BACKEND=${TTS_BACKEND:-stub}
-      - TTS_REF_AUDIO=${TTS_REF_AUDIO:-/app/reference_egyptian.wav}
-      - HF_TOKEN=${HF_TOKEN:-}
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - import urllib.request;urllib.request.urlopen('http://localhost:8001/health')
-      interval: 15s
-      timeout: 5s
-      retries: 20
-    restart: unless-stopped
-
   api:
     build:
       context: ..
@@ -26,12 +8,11 @@ services:
     env_file:
       - ../api/.env
     environment:
-      - TTS_URL=http://tts:8001/synthesize
+      - TTS_BACKEND=${TTS_BACKEND:-stub}
+      - TTS_REF_AUDIO=${TTS_REF_AUDIO:-/app/reference_egyptian.wav}
+      - TTS_CACHE_DIR=/tmp/tts_cache
     ports:
       - "8000:8000"
-    depends_on:
-      tts:
-        condition: service_healthy
     healthcheck:
       test:
         - CMD

@@ -7,10 +7,9 @@ pytest.importorskip("pydantic_settings")
 import httpx  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import llm, tts  # noqa: E402
+from app import clients, tts_engine  # noqa: E402
 from app.config import Settings, get_settings  # noqa: E402
 from app.main import app  # noqa: E402
-from app.prompts import build_messages  # noqa: E402
 
 
 def make_settings() -> Settings:
@@ -20,34 +19,44 @@ def make_settings() -> Settings:
         LLM_TIMEOUT=1,
         MAX_NEW_TOKENS=16,
         REPETITION_PENALTY=1.0,
-        TTS_URL="http://tts/synthesize",
-        TTS_TIMEOUT=1,
+        TTS_BACKEND="stub",
+        TTS_REF_AUDIO="/app/reference_egyptian.wav",
+        TTS_CACHE_DIR="/tmp/tts_cache",
+        TTS_MAX_TEXT_LENGTH=1000,
         API_KEY="k",
         MAX_INPUT_CHARS=50,
         LANGFUSE_PUBLIC_KEY="",
         LANGFUSE_SECRET_KEY="",
-        LANGFUSE_BASE_URL="",
+        LANGFUSE_BASE_URL="https://cloud.langfuse.com",
     )
 
 
 @pytest.fixture
 def client(monkeypatch):
-    async def fake_translate(client, s, text, direction):
-        return llm.Translation(
+    async def fake_translate(client, settings, text, direction):
+        return clients.Translation(
             text=f"[{direction}] {text}",
             ttft_s=0.01,
             token_gaps=[0.01, 0.01],
             tokens=3,
         )
 
-    async def fake_synth(client, s, text):
+    async def fake_speak(settings, text):
         return b"RIFFfake"
 
-    monkeypatch.setattr(llm, "translate", fake_translate)
-    monkeypatch.setattr(tts, "synthesize", fake_synth)
-    app.dependency_overrides[get_settings] = make_settings
-    with TestClient(app) as c:
-        yield c
+    async def fake_load_model(settings):
+        return None
+
+    settings = make_settings()
+    monkeypatch.setattr(clients, "translate", fake_translate)
+    monkeypatch.setattr(tts_engine, "synthesize", fake_speak)
+    monkeypatch.setattr("app.main.get_settings", lambda: settings)
+    monkeypatch.setattr("app.main.load_model", fake_load_model)
+    monkeypatch.setattr("app.routers.translate.translate_text", fake_translate)
+    monkeypatch.setattr("app.routers.speak.synthesize", fake_speak)
+    app.dependency_overrides[get_settings] = lambda: settings
+    with TestClient(app) as test_client:
+        yield test_client
     app.dependency_overrides.clear()
 
 
@@ -63,44 +72,46 @@ def test_metrics(client):
 
 
 def test_auth_required(client):
-    r = client.post("/translate", json={"text": "hi"})
-    assert r.status_code == 401
+    response = client.post("/translate", json={"text": "hi"})
+    assert response.status_code == 401
 
 
 def test_translate(client):
-    r = client.post("/translate", json={"text": "hi", "direction": "en2ar"}, headers=H)
-    assert r.status_code == 200
-    assert r.json()["translation"] == "[en2ar] hi"
+    response = client.post(
+        "/translate", json={"text": "hi", "direction": "en2ar"}, headers=H
+    )
+    assert response.status_code == 200
+    assert response.json()["translation"] == "[en2ar] hi"
 
 
 def test_bad_direction(client):
-    r = client.post("/translate", json={"text": "hi", "direction": "x"}, headers=H)
-    assert r.status_code == 422
+    response = client.post("/translate", json={"text": "hi", "direction": "x"}, headers=H)
+    assert response.status_code == 422
 
 
 def test_too_long(client):
-    r = client.post("/translate", json={"text": "a" * 51}, headers=H)
-    assert r.status_code == 413
+    response = client.post("/translate", json={"text": "a" * 51}, headers=H)
+    assert response.status_code == 413
 
 
 def test_speak(client):
-    r = client.post("/speak", json={"text": "ازيك"}, headers=H)
-    assert r.status_code == 200
-    assert r.content == b"RIFFfake"
+    response = client.post("/speak", json={"text": "ازيك"}, headers=H)
+    assert response.status_code == 200
+    assert response.content == b"RIFFfake"
 
 
 def test_llm_down_gives_502(client, monkeypatch):
-    async def boom(*a, **k):
+    async def boom(*args, **kwargs):
         raise httpx.ConnectError("down")
 
-    monkeypatch.setattr(llm, "translate", boom)
-    r = client.post("/translate", json={"text": "hi"}, headers=H)
-    assert r.status_code == 502
+    monkeypatch.setattr("app.routers.translate.translate_text", boom)
+    response = client.post("/translate", json={"text": "hi"}, headers=H)
+    assert response.status_code == 502
 
 
 def test_prompt_format():
-    msgs = build_messages("hello", "en2ar")
-    assert msgs == [
+    messages = clients.build_messages("hello", "en2ar")
+    assert messages == [
         {
             "role": "user",
             "content": "Translate the following English text into Egyptian Arabic\nhello",
@@ -109,6 +120,6 @@ def test_prompt_format():
 
 
 def test_ui(client):
-    r = client.get("/")
-    assert r.status_code == 200
-    assert "Masri Translate" in r.text
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "Masri Translate" in response.text
