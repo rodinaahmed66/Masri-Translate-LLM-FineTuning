@@ -26,7 +26,7 @@ services:
     env_file:
       - ../api/.env
     environment:
-      - TTS_URL=http://tts:8001/speak
+      - TTS_URL=http://tts:8001/synthesize
     ports:
       - "8000:8000"
     depends_on:

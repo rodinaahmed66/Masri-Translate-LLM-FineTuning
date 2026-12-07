@@ -65,8 +65,8 @@ class Req(BaseModel):
     text: str
 
 
-@app.post("/speak")
-async def speak(r: Req):
+@app.post("/synthesize")
+async def synthesize(r: Req):
     key = hashlib.sha256(f"{BACKEND}:{r.text}".encode()).hexdigest()
     path = os.path.join(CACHE_DIR, f"{key}.wav")
     if not os.path.exists(path):

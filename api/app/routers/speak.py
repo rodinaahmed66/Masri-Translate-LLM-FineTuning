@@ -22,7 +22,7 @@ async def speak(
     check_len(req.text, s)
     start = time.perf_counter()
     try:
-        audio = await tts.speak(request.app.state.http, s, req.text)
+        audio = await tts.synthesize(request.app.state.http, s, req.text)
     except httpx.HTTPError as e:
         metrics.UPSTREAM_ERRORS.labels("tts").inc()
         log.error("tts error: %s", e)
