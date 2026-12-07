@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Run vLLM directly (WSL2/Linux), without Docker. Tune flags for a 4 GB GPU.
+# Run vLLM directly (local or Kaggle), without Docker.
 set -euo pipefail
-MODEL="${1:-rodinaahmed30/qwen2.5-1.5b-masri-W4A16}"
+MODEL="${1:-rodinaahmed30/qwen2.5-1.5b-masri-translation}"
 vllm serve "$MODEL" \
   --served-model-name masri \
   --dtype float16 \
