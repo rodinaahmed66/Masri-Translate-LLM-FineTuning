@@ -23,7 +23,7 @@ def main():
     data = data.filter(
         lambda row: tokenizer.count_tokens(
             [
-                {"role": "user", "content": f"{INSTR_EN2AR}\n\n{row['English']}"},
+                {"role": "user", "content": f"{INSTR_EN2AR}\n{row['English']}"},
                 {"role": "assistant", "content": row["Arabic"]},
             ]
         )

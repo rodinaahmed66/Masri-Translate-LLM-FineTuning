@@ -1,4 +1,5 @@
 import json
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -11,6 +12,12 @@ INSTRUCTIONS = {
     "ar2en": "Translate the following Egyptian Arabic text into English",
 }
 
+WHITESPACE = re.compile(r"\s+")
+
+
+def normalize(text: str) -> str:
+    return WHITESPACE.sub(" ", text).strip()
+
 
 @dataclass
 class Translation:
@@ -21,7 +28,12 @@ class Translation:
 
 
 def build_messages(text: str, direction: str) -> list[dict]:
-    return [{"role": "user", "content": f"{INSTRUCTIONS[direction]}\n{text}"}]
+    return [
+        {
+            "role": "user",
+            "content": f"{INSTRUCTIONS[direction]}\n{normalize(text)}",
+        }
+    ]
 
 
 async def translate(

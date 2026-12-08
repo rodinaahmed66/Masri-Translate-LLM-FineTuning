@@ -119,6 +119,16 @@ def test_prompt_format():
     ]
 
 
+def test_prompt_format_normalizes_whitespace():
+    messages = clients.build_messages("  hello   world\n", "en2ar")
+    assert messages == [
+        {
+            "role": "user",
+            "content": "Translate the following English text into Egyptian Arabic\nhello world",
+        }
+    ]
+
+
 def test_ui(client):
     response = client.get("/")
     assert response.status_code == 200
