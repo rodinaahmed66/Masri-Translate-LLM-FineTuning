@@ -74,6 +74,22 @@ def test_auth_required(client):
     assert response.status_code == 401
 
 
+def test_empty_api_key_rejects_requests(monkeypatch):
+    async def fake_load_model(settings):
+        return None
+
+    settings = make_settings().model_copy(update={"API_KEY": ""})
+    monkeypatch.setattr("app.main.get_settings", lambda: settings)
+    monkeypatch.setattr("app.main.load_model", fake_load_model)
+    app.dependency_overrides[get_settings] = lambda: settings
+    with TestClient(app) as test_client:
+        response = test_client.post(
+            "/translate", json={"text": "hi"}, headers={"x-api-key": ""}
+        )
+    app.dependency_overrides.clear()
+    assert response.status_code == 401
+
+
 def test_translate(client):
     response = client.post(
         "/translate", json={"text": "hi", "direction": "en2ar"}, headers=H
