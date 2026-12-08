@@ -7,10 +7,10 @@ import httpx
 
 from .config import Settings
 
-INSTRUCTIONS = {
-    "en2ar": "Translate the following English text into Egyptian Arabic",
-    "ar2en": "Translate the following Egyptian Arabic text into English",
-}
+try:
+    from src.prompts import INSTRUCTIONS
+except ModuleNotFoundError:
+    from prompts import INSTRUCTIONS
 
 WHITESPACE = re.compile(r"\s+")
 

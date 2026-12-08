@@ -4,10 +4,11 @@ import os
 from configs.config import get_settings
 from src.data import DataLoader
 from src.models import Tokenizer
+from src.prompts import INSTRUCTIONS
 from src.scheme import to_alpaca
 
-INSTR_EN2AR = "Translate the following English text into Egyptian Arabic"
-INSTR_AR2EN = "Translate the following Egyptian Arabic text into English"
+INSTR_EN2AR = INSTRUCTIONS["en2ar"]
+INSTR_AR2EN = INSTRUCTIONS["ar2en"]
 
 
 def main():
