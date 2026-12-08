@@ -1,3 +1,6 @@
+import asyncio
+import json
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -130,3 +133,30 @@ def test_ui(client):
     response = client.get("/")
     assert response.status_code == 200
     assert "Masri Translate" in response.text
+
+
+def test_translate_payload_matches_settings():
+    settings = make_settings().model_copy(update={"MAX_NEW_TOKENS": 1024})
+    seen = {}
+
+    def handler(request):
+        seen.update(json.loads(request.content))
+        body = 'data: {"choices":[{"delta":{"content":"hello"}}]}\n\ndata: [DONE]\n\n'
+        return httpx.Response(200, text=body)
+
+    async def run():
+        transport = httpx.MockTransport(handler)
+        async with httpx.AsyncClient(transport=transport) as client:
+            return await clients.translate(client, settings, "  hi  ", "en2ar")
+
+    result = asyncio.run(run())
+
+    assert seen["max_tokens"] == 1024
+    assert seen["temperature"] == 0
+    assert seen["messages"] == [
+        {
+            "role": "user",
+            "content": "Translate the following English text into Egyptian Arabic\nhi",
+        }
+    ]
+    assert result.text == "hello"
