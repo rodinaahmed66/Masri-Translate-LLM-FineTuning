@@ -13,11 +13,14 @@ from .routers import health, speak, translate
 from .tts_engine import load_model
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger("api")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
+    if not settings.API_KEY:
+        log.warning("API_KEY is empty; protected endpoints will reject requests")
     app.state.settings = settings
     app.state.http = httpx.AsyncClient(limits=httpx.Limits(max_connections=100))
     app.state.langfuse = None
