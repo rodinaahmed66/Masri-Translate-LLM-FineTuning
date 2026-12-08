@@ -1,7 +1,6 @@
 import asyncio
 import hashlib
 import io
-import os
 import wave
 from pathlib import Path
 
