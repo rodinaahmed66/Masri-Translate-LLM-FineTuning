@@ -235,6 +235,58 @@ textarea::placeholder {
   cursor: wait;
 }
 
+.api-key {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.api-key[hidden] {
+  display: none;
+}
+
+.api-key label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.api-key input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbfcfe;
+  color: var(--text);
+  font: inherit;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.api-key input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.api-key button {
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--accent-dark);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.api-key button:hover {
+  border-color: var(--accent);
+}
+
 @media (max-width: 720px) {
   body {
     padding: 12px;
@@ -245,6 +297,10 @@ textarea::placeholder {
   }
 
   .toolbar {
+    flex-wrap: wrap;
+  }
+
+  .api-key {
     flex-wrap: wrap;
   }
 

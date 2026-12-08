@@ -8,9 +8,15 @@ const swapButton = document.querySelector("#swap");
 const directionButtons = document.querySelectorAll(".direction");
 const inputLabel = document.querySelector("#input-label");
 const outputLabel = document.querySelector("#output-label");
+const apiKeyRow = document.querySelector("#api-key-row");
+const apiKeyInput = document.querySelector("#api-key");
+const apiKeySave = document.querySelector("#api-key-save");
 
 let direction = "en2ar";
 let translated = "";
+let apiKey = localStorage.getItem("masri_api_key") || "";
+
+apiKeyInput.value = apiKey;
 
 const labels = {
   en2ar: {
@@ -50,6 +56,16 @@ function updateCount() {
   count.textContent = input.value.length;
 }
 
+function authHeaders() {
+  return apiKey ? { "x-api-key": apiKey } : {};
+}
+
+function requestKey() {
+  apiKeyRow.hidden = false;
+  apiKeyInput.focus();
+  setStatus("API key required.", true);
+}
+
 async function translate() {
   const text = input.value.trim();
   if (!text) {
@@ -66,9 +82,14 @@ async function translate() {
   try {
     const response = await fetch("/translate", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...authHeaders() },
       body: JSON.stringify({ text, direction }),
     });
+
+    if (response.status === 401) {
+      requestKey();
+      return;
+    }
 
     if (!response.ok) {
       throw new Error("Translation failed. Please try again.");
@@ -98,9 +119,15 @@ async function speak() {
   try {
     const response = await fetch("/speak", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...authHeaders() },
       body: JSON.stringify({ text }),
     });
+
+    if (response.status === 401) {
+      speakButton.disabled = false;
+      requestKey();
+      return;
+    }
 
     if (!response.ok) {
       throw new Error("Voice generation failed.");
@@ -137,6 +164,23 @@ directionButtons.forEach((button) => {
     setDirection(button.dataset.direction);
     setStatus("");
   });
+});
+
+apiKeySave.addEventListener("click", () => {
+  apiKey = apiKeyInput.value.trim();
+  if (apiKey) {
+    localStorage.setItem("masri_api_key", apiKey);
+  } else {
+    localStorage.removeItem("masri_api_key");
+  }
+  apiKeyRow.hidden = true;
+  setStatus("");
+});
+
+apiKeyInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    apiKeySave.click();
+  }
 });
 
 input.addEventListener("input", updateCount);
