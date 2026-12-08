@@ -1,15 +1,10 @@
+import httpx
 import pytest
+from fastapi.testclient import TestClient
 
-pytest.importorskip("fastapi")
-pytest.importorskip("httpx")
-pytest.importorskip("pydantic_settings")
-
-import httpx  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-
-from app import clients, tts_engine  # noqa: E402
-from app.config import Settings, get_settings  # noqa: E402
-from app.main import app  # noqa: E402
+from app import clients, tts_engine
+from app.config import Settings, get_settings
+from app.main import app
 
 
 def make_settings() -> Settings:
@@ -85,7 +80,9 @@ def test_translate(client):
 
 
 def test_bad_direction(client):
-    response = client.post("/translate", json={"text": "hi", "direction": "x"}, headers=H)
+    response = client.post(
+        "/translate", json={"text": "hi", "direction": "x"}, headers=H
+    )
     assert response.status_code == 422
 
 

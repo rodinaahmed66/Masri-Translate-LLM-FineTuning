@@ -31,7 +31,9 @@ def record_translation(result, direction: str, elapsed: float) -> None:
         LLM_TOKEN_GAP.labels(direction).observe(gap)
 
 
-@router.post("/translate", response_model=TranslateResponse, dependencies=[Depends(auth)])
+@router.post(
+    "/translate", response_model=TranslateResponse, dependencies=[Depends(auth)]
+)
 async def translate(
     req: TranslateRequest,
     request: Request,
