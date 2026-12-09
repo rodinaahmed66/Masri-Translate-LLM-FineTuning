@@ -22,7 +22,7 @@ def normalize(text: str) -> str:
 @dataclass
 class Translation:
     text: str
-    ttft_s: float
+    ttft_s: float | None
     token_gaps: list[float] = field(default_factory=list)
     tokens: int = 0
 
@@ -46,6 +46,7 @@ async def translate(
         "max_tokens": settings.MAX_NEW_TOKENS,
         "repetition_penalty": settings.REPETITION_PENALTY,
         "stream": True,
+        "stream_options": {"include_usage": True},
     }
 
     start = time.perf_counter()
@@ -53,6 +54,7 @@ async def translate(
     last_token_at = None
     parts: list[str] = []
     gaps: list[float] = []
+    usage_tokens: int | None = None
 
     async with client.stream(
         "POST", settings.LLM_URL, json=payload, timeout=settings.LLM_TIMEOUT
@@ -67,6 +69,10 @@ async def translate(
                 break
 
             chunk = json.loads(data)
+            usage = chunk.get("usage") or {}
+            if usage.get("completion_tokens") is not None:
+                usage_tokens = int(usage["completion_tokens"])
+
             choices = chunk.get("choices") or []
             if not choices:
                 continue
@@ -83,10 +89,11 @@ async def translate(
             last_token_at = now
             parts.append(content)
 
-    ttft = first_token_at - start if first_token_at else 0.0
+    ttft = (first_token_at - start) if first_token_at is not None else None
+    tokens = usage_tokens if usage_tokens is not None else len(parts)
     return Translation(
         text="".join(parts).strip(),
         ttft_s=ttft,
         token_gaps=gaps,
-        tokens=len(parts),
+        tokens=tokens,
     )
