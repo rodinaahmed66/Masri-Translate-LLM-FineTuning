@@ -1,15 +1,15 @@
 :root {
-  --bg: #f4efe8;
-  --bg-2: #efe6d8;
-  --card: #fffaf3;
-  --text: #2f2a24;
-  --muted: #6f675d;
-  --line: #eadfce;
-  --accent: #c96b4f;
-  --accent-dark: #b4583d;
-  --accent-soft: #f7e6df;
-  --soft: #fff3ee;
-  --error: #b94a3a;
+  --bg: #eef4fb;
+  --bg-2: #dde8f5;
+  --card: #fbfdff;
+  --text: #1f2f42;
+  --muted: #62768c;
+  --line: #d7e3ef;
+  --accent: #2f6ea5;
+  --accent-dark: #255a87;
+  --accent-soft: #e7f1fa;
+  --soft: #f3f8fc;
+  --error: #c04a4a;
   --radius: 18px;
 }
 
@@ -23,7 +23,7 @@ body {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: radial-gradient(circle at top, #fffaf2 0%, var(--bg) 45%, var(--bg-2) 100%);
+  background: radial-gradient(circle at top, #f8fbff 0%, var(--bg) 45%, var(--bg-2) 100%);
   color: var(--text);
   font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
 }
@@ -31,10 +31,10 @@ body {
 .card {
   width: min(100%, 760px);
   padding: 24px;
-  border: 1px solid #ecdcc9;
+  border: 1px solid #d6e4f2;
   border-radius: var(--radius);
-  background: rgba(255, 250, 243, 0.96);
-  box-shadow: 0 18px 45px rgba(86, 60, 38, 0.1);
+  background: rgba(251, 253, 255, 0.96);
+  box-shadow: 0 18px 45px rgba(35, 58, 84, 0.1);
 }
 
 .header {
@@ -47,19 +47,19 @@ body {
   margin: 0 0 10px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: #f7e6df;
+  background: #e7f1fa;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #a34d35;
+  color: #2f6ea5;
 }
 
 .header h1 {
   margin: 0;
   font-size: clamp(1.9rem, 3.5vw, 2.6rem);
   letter-spacing: -0.03em;
-  color: #3b2f28;
+  color: #22364c;
 }
 
 .subhead {
@@ -78,25 +78,25 @@ body {
 
 .direction {
   padding: 9px 14px;
-  border: 1px solid #ead8c9;
+  border: 1px solid #cfdeec;
   border-radius: 999px;
-  background: #fff7f1;
-  color: #7a6658;
+  background: #f6faff;
+  color: #5f7288;
   font-size: 0.9rem;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.15s;
 }
 
 .direction:hover {
-  border-color: #d9a38f;
+  border-color: #9fbed8;
   color: var(--text);
   transform: translateY(-1px);
 }
 
 .direction.is-active {
-  border-color: #d8a08b;
+  border-color: #a8c7e2;
   background: var(--accent-soft);
-  color: #a34d35;
+  color: #245f93;
   font-weight: 700;
 }
 
@@ -105,17 +105,17 @@ body {
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid #e2c6b7;
+  border: 1px solid #c9dced;
   border-radius: 12px;
   background: #fff;
-  color: #b4583d;
+  color: #2f6ea5;
   cursor: pointer;
-  box-shadow: 0 6px 14px rgba(201, 107, 79, 0.12);
+  box-shadow: 0 6px 14px rgba(47, 110, 165, 0.12);
 }
 
 .swap:hover {
   border-color: var(--accent);
-  background: #fff7f4;
+  background: #f4f9fd;
 }
 
 .swap svg,
@@ -145,7 +145,7 @@ body {
   margin-bottom: 8px;
   font-size: 0.8rem;
   font-weight: 700;
-  color: #7a6d61;
+  color: #66798d;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -154,9 +154,9 @@ textarea {
   width: 100%;
   min-height: 120px;
   padding: 14px 16px;
-  border: 1px solid #ead7c8;
+  border: 1px solid #d4e2ef;
   border-radius: 14px;
-  background: #fffdf9;
+  background: #fcfeff;
   color: var(--text);
   font: inherit;
   font-size: 0.98rem;
@@ -167,16 +167,16 @@ textarea {
 }
 
 textarea:focus {
-  border-color: #d89a84;
-  box-shadow: 0 0 0 4px rgba(201, 107, 79, 0.1);
+  border-color: #8eb3d4;
+  box-shadow: 0 0 0 4px rgba(47, 110, 165, 0.1);
 }
 
 textarea[readonly] {
-  background: #fff7f3;
+  background: #f4f9fd;
 }
 
 textarea::placeholder {
-  color: #a89b8f;
+  color: #93a4b6;
 }
 
 .output-wrap {
@@ -195,9 +195,9 @@ textarea::placeholder {
   place-items: center;
   width: 38px;
   height: 38px;
-  border: 1px solid #ecd7ca;
+  border: 1px solid #cfdeec;
   border-radius: 50%;
-  background: #fffaf7;
+  background: #f7fbff;
   color: var(--accent);
   cursor: pointer;
 }
@@ -208,7 +208,7 @@ textarea::placeholder {
 }
 
 .icon-btn:disabled {
-  color: #c9bcb2;
+  color: #a8b8c8;
   cursor: not-allowed;
 }
 
@@ -216,7 +216,7 @@ textarea::placeholder {
   margin-top: 6px;
   text-align: right;
   font-size: 0.76rem;
-  color: #8a7e72;
+  color: #74879a;
 }
 
 .status {
@@ -225,8 +225,8 @@ textarea::placeholder {
   padding: 8px 10px;
   border-radius: 10px;
   font-size: 0.84rem;
-  color: #7a6d61;
-  background: #fbf3ec;
+  color: #5f7288;
+  background: #eef5fb;
 }
 
 .status:empty {
@@ -235,8 +235,8 @@ textarea::placeholder {
 }
 
 .status.is-error {
-  color: #a63f31;
-  background: #fdeeed;
+  color: #a83f3f;
+  background: #fdeeee;
 }
 
 .translate-btn {
@@ -246,13 +246,13 @@ textarea::placeholder {
   padding: 13px 20px;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(180deg, #d9785c 0%, var(--accent) 100%);
-  color: #fffaf7;
+  background: linear-gradient(180deg, #3f82bc 0%, var(--accent) 100%);
+  color: #f8fbff;
   font: inherit;
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 10px 24px rgba(201, 107, 79, 0.22);
+  box-shadow: 0 10px 24px rgba(47, 110, 165, 0.22);
   transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
 }
 
