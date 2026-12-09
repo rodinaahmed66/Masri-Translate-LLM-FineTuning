@@ -9,7 +9,6 @@ import time
 
 import pandas as pd
 from deepeval.test_case import LLMTestCase
-from IPython.display import display
 
 from configs import get_settings
 from src.LLM_as_Judge import GroqJudge, build_metrics
@@ -130,7 +129,7 @@ def main():
         .round(2)
         .unstack("criterion")[s.CRITERIA]
     )
-    display(summary)
+    print(summary.to_string())
     print(f"rows judged: {len(rows)} | failed metric calls: {failed}")
 
     summary.to_json(f"{s.JUDGE_OUTPUT_DIR}/judge_summary_{tag}.json", indent=2)
