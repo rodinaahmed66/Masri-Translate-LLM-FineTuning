@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     TTS_REF_AUDIO: str = "/app/reference_egyptian.wav"
     TTS_CACHE_DIR: str = "/tmp/tts_cache"
     TTS_MAX_TEXT_LENGTH: int = 1000
+    TTS_CACHE_MAX_FILES: int = 256
 
     # API
     MAX_INPUT_CHARS: int
