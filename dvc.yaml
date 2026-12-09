@@ -21,6 +21,7 @@ stages:
       llamafactory-cli train configs/train.yaml
       output_dir=saves/${exp}/lora
       run_name=${exp}
+      hub_model_id=${hub_model_id}
     deps:
       - configs/train.yaml
       - data/train.json

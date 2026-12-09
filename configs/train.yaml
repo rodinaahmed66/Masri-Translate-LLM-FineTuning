@@ -41,4 +41,4 @@ load_best_model_at_end: true
 metric_for_best_model: eval_loss
 
 push_to_hub: true
-hub_model_id: rodinaahmed30/qwen1.5b-masri-2-5ways
+hub_model_id: your-hf-username/qwen2.5-1.5b-masri-translation
