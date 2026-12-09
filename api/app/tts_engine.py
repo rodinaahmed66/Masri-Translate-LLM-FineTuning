@@ -1,12 +1,15 @@
 import asyncio
 import hashlib
 import io
+import os
+import tempfile
 import wave
 from pathlib import Path
 
 from .config import Settings
 
 _lock = asyncio.Semaphore(1)
+MAX_CACHE_FILES = 256
 
 
 def _cache_path(settings: Settings, text: str) -> Path:
@@ -14,6 +17,37 @@ def _cache_path(settings: Settings, text: str) -> Path:
     cache_dir.mkdir(parents=True, exist_ok=True)
     key = hashlib.sha256(f"{settings.TTS_BACKEND}:{text}".encode()).hexdigest()
     return cache_dir / f"{key}.wav"
+
+
+def _write_atomic(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.replace(tmp_path, path)
+    except Exception:
+        try:
+            tmp_path.unlink()
+        except FileNotFoundError:
+            pass
+        raise
+
+
+def _prune_cache(cache_dir: Path, max_files: int) -> None:
+    if max_files <= 0:
+        return
+    files = sorted(
+        (p for p in cache_dir.glob("*.wav") if p.is_file()),
+        key=lambda p: p.stat().st_mtime,
+    )
+    extra = len(files) - max_files
+    for old in files[: max(0, extra)]:
+        try:
+            old.unlink()
+        except FileNotFoundError:
+            pass
 
 
 def _silence_wav(seconds: float = 1.0, sr: int = 24000) -> bytes:
@@ -52,5 +86,8 @@ async def synthesize(settings: Settings, text: str) -> bytes:
             return path.read_bytes()
 
         audio = await asyncio.to_thread(_generate, text, settings)
-        path.write_bytes(audio)
+        _write_atomic(path, audio)
+        _prune_cache(
+            path.parent, getattr(settings, "TTS_CACHE_MAX_FILES", MAX_CACHE_FILES)
+        )
         return audio
