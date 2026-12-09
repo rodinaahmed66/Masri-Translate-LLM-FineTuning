@@ -99,7 +99,9 @@ async def translate(
                     output=result.text,
                     usage_details={"output_tokens": result.tokens},
                     metadata={
-                        "ttft_s": round(result.ttft_s, 3) if result.ttft_s is not None else None,
+                        "ttft_s": round(result.ttft_s, 3)
+                        if result.ttft_s is not None
+                        else None,
                         "mean_token_gap_s": round(mean_gap, 3),
                         "tokens_per_second": round(speed, 2),
                     },
