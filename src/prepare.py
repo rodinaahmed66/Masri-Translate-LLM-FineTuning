@@ -21,8 +21,8 @@ def main():
     loader = DataLoader(settings.DATA_NAME)
     data = loader.data_load()["train"]
     data = data.map(loader.data_prepare)
-    data = data.select(loader.is_duplicate(data))
     data = data.filter(loader.is_valid)
+    data = data.select(loader.is_duplicate(data))
 
     data = data.filter(
         lambda row: tokenizer.count_tokens(
