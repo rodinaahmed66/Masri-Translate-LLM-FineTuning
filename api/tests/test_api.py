@@ -21,7 +21,6 @@ def make_settings() -> Settings:
         TTS_REF_AUDIO="/app/reference_egyptian.wav",
         TTS_CACHE_DIR="/tmp/tts_cache",
         TTS_MAX_TEXT_LENGTH=1000,
-        API_KEY="k",
         MAX_INPUT_CHARS=50,
         LANGFUSE_PUBLIC_KEY="",
         LANGFUSE_SECRET_KEY="",
@@ -58,9 +57,6 @@ def client(monkeypatch):
     app.dependency_overrides.clear()
 
 
-H = {"x-api-key": "k"}
-
-
 def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
 
@@ -69,49 +65,24 @@ def test_metrics(client):
     assert client.get("/metrics").status_code == 200
 
 
-def test_auth_required(client):
-    response = client.post("/translate", json={"text": "hi"})
-    assert response.status_code == 401
-
-
-def test_empty_api_key_rejects_requests(monkeypatch):
-    async def fake_load_model(settings):
-        return None
-
-    settings = make_settings().model_copy(update={"API_KEY": ""})
-    monkeypatch.setattr("app.main.get_settings", lambda: settings)
-    monkeypatch.setattr("app.main.load_model", fake_load_model)
-    app.dependency_overrides[get_settings] = lambda: settings
-    with TestClient(app) as test_client:
-        response = test_client.post(
-            "/translate", json={"text": "hi"}, headers={"x-api-key": ""}
-        )
-    app.dependency_overrides.clear()
-    assert response.status_code == 401
-
-
 def test_translate(client):
-    response = client.post(
-        "/translate", json={"text": "hi", "direction": "en2ar"}, headers=H
-    )
+    response = client.post("/translate", json={"text": "hi", "direction": "en2ar"})
     assert response.status_code == 200
     assert response.json()["translation"] == "[en2ar] hi"
 
 
 def test_bad_direction(client):
-    response = client.post(
-        "/translate", json={"text": "hi", "direction": "x"}, headers=H
-    )
+    response = client.post("/translate", json={"text": "hi", "direction": "x"})
     assert response.status_code == 422
 
 
 def test_too_long(client):
-    response = client.post("/translate", json={"text": "a" * 51}, headers=H)
+    response = client.post("/translate", json={"text": "a" * 51})
     assert response.status_code == 413
 
 
 def test_speak(client):
-    response = client.post("/speak", json={"text": "ازيك"}, headers=H)
+    response = client.post("/speak", json={"text": "ازيك"})
     assert response.status_code == 200
     assert response.content == b"RIFFfake"
 
@@ -121,7 +92,7 @@ def test_llm_down_gives_502(client, monkeypatch):
         raise httpx.ConnectError("down")
 
     monkeypatch.setattr("app.routers.translate.translate_text", boom)
-    response = client.post("/translate", json={"text": "hi"}, headers=H)
+    response = client.post("/translate", json={"text": "hi"})
     assert response.status_code == 502
 
 

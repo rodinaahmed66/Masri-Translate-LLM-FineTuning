@@ -4,7 +4,7 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from ..config import Settings, get_settings
-from ..deps import auth, check_len
+from ..deps import check_len
 from ..observability import TTS_LATENCY, UPSTREAM_ERRORS
 from ..schemas import SpeakRequest
 from ..tts_engine import synthesize
@@ -13,7 +13,7 @@ log = logging.getLogger("api")
 router = APIRouter()
 
 
-@router.post("/speak", dependencies=[Depends(auth)])
+@router.post("/speak")
 async def speak(
     req: SpeakRequest,
     request: Request,
