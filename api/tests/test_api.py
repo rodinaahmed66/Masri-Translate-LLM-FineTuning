@@ -68,7 +68,10 @@ def test_metrics(client):
 def test_translate(client):
     response = client.post("/translate", json={"text": "hi", "direction": "en2ar"})
     assert response.status_code == 200
-    assert response.json()["translation"] == "[en2ar] hi"
+    body = response.json()
+    assert body["translation"] == "[en2ar] hi"
+    assert body["output_tokens"] == 3
+    assert body["tokens_per_second"] > 0
 
 
 def test_bad_direction(client):

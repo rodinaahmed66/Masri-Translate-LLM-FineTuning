@@ -85,7 +85,16 @@ async function translate() {
 
     translated = data.translation || "";
     output.value = translated;
-    setStatus(`Done in ${Math.round(data.latency_ms)} ms`);
+    const speed = typeof data.tokens_per_second === "number" ? data.tokens_per_second.toFixed(1) : null;
+    const tokens = typeof data.output_tokens === "number" ? data.output_tokens : null;
+    const parts = [`Done in ${Math.round(data.latency_ms)} ms`];
+    if (tokens !== null) {
+      parts.push(`${tokens} tokens`);
+    }
+    if (speed !== null) {
+      parts.push(`${speed} tok/s`);
+    }
+    setStatus(parts.join(" · "));
     speakButton.disabled = !(direction === "en2ar" && translated);
   } catch (error) {
     output.value = "";

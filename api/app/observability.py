@@ -49,6 +49,12 @@ LLM_OUTPUT_TOKENS = Counter(
     "Number of generated tokens",
     ["direction"],
 )
+LLM_TOKENS_PER_SECOND = Histogram(
+    "llm_tokens_per_second",
+    "Token generation speed",
+    ["direction"],
+    buckets=(1, 2, 5, 10, 20, 30, 40, 60, 80, 120, 160, 240),
+)
 TTS_LATENCY = Histogram(
     "tts_latency_seconds",
     "Latency of the TTS service",
