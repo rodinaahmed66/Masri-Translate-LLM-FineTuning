@@ -87,5 +87,7 @@ async def synthesize(settings: Settings, text: str) -> bytes:
 
         audio = await asyncio.to_thread(_generate, text, settings)
         _write_atomic(path, audio)
-        _prune_cache(path.parent, getattr(settings, "TTS_CACHE_MAX_FILES", MAX_CACHE_FILES))
+        _prune_cache(
+            path.parent, getattr(settings, "TTS_CACHE_MAX_FILES", MAX_CACHE_FILES)
+        )
         return audio
