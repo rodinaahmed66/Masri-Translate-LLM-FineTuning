@@ -9,8 +9,9 @@
   <body>
     <main class="card">
       <header class="header">
+        <p class="eyebrow">Live Demo</p>
         <h1>Masri Translate</h1>
-        <p>Egyptian Arabic <span aria-hidden="true">↔</span> English</p>
+        <p class="subhead">English <span aria-hidden="true">↔</span> Egyptian Arabic</p>
       </header>
 
       <div class="toolbar" role="group" aria-label="Translation direction">
@@ -19,7 +20,10 @@
         </button>
         <button class="swap" id="swap" type="button" aria-label="Swap direction" title="Swap direction">
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M7 7h10l-3-3M17 17H7l3 3" />
+            <path d="M8 7l-4 4 4 4" />
+            <path d="M4 11h10" />
+            <path d="M16 7l4 4-4 4" />
+            <path d="M20 11H10" />
           </svg>
         </button>
         <button class="direction" data-direction="ar2en" type="button">
@@ -60,7 +64,7 @@
 
       <div class="api-key" id="api-key-row" hidden>
         <label for="api-key">API key</label>
-        <input id="api-key" type="password" autocomplete="off" />
+        <input id="api-key" type="password" autocomplete="off" placeholder="Enter your API key" />
         <button id="api-key-save" type="button">Save</button>
       </div>
     </main>
