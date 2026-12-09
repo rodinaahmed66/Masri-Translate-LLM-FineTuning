@@ -54,11 +54,12 @@ async function translate() {
   const text = input.value.trim();
   if (!text) {
     input.focus();
+    setStatus("Enter text to translate.", true);
     return;
   }
 
   setLoading(true);
-  setStatus("");
+  setStatus("Translating...");
   output.value = "";
   translated = "";
   speakButton.disabled = true;
@@ -70,17 +71,25 @@ async function translate() {
       body: JSON.stringify({ text, direction }),
     });
 
-    if (!response.ok) {
-      throw new Error("Translation failed. Please try again.");
+    let data = null;
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
     }
 
-    const data = await response.json();
-    translated = data.translation;
+    if (!response.ok) {
+      const detail = data && typeof data.detail === "string" ? data.detail : "Translation failed. Please try again.";
+      throw new Error(detail);
+    }
+
+    translated = data.translation || "";
     output.value = translated;
-    setStatus(`${Math.round(data.latency_ms)} ms`);
+    setStatus(`Done in ${Math.round(data.latency_ms)} ms`);
     speakButton.disabled = !(direction === "en2ar" && translated);
   } catch (error) {
-    setStatus(error.message, true);
+    output.value = "";
+    setStatus(error.message || "Translation failed. Please try again.", true);
   } finally {
     setLoading(false);
   }
@@ -148,3 +157,4 @@ input.addEventListener("keydown", (event) => {
 
 updateCount();
 setDirection(direction);
+setStatus("Ready to translate.");
