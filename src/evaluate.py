@@ -1,10 +1,9 @@
+import argparse
 import json
 import os
 import re
 
 import sacrebleu
-
-from configs.config import get_settings
 
 
 def load_data(filepath):
@@ -33,10 +32,15 @@ def write_metrics(prediction_path, bleu, chrf):
 
 
 def main():
-    settings = get_settings()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--exp", required=True, help="Experiment name, e.g. exp11")
+    args = parser.parse_args()
+
+    pred_ar = f"saves/{args.exp}/eval_en2ar/generated_predictions.jsonl"
+    pred_en = f"saves/{args.exp}/eval_ar2en/generated_predictions.jsonl"
 
     # 1. English -> Egyptian Arabic
-    p_ar, r_ar = load_data(settings.PREDICTIONS_AR)
+    p_ar, r_ar = load_data(pred_ar)
     p_ar_norm = [arnorm(p) for p in p_ar]
     r_ar_norm = [arnorm(r) for r in r_ar]
 
@@ -49,7 +53,7 @@ def main():
     print(f"  chrF++ : {chrf_ar:.2f}")
 
     # 2. Egyptian Arabic -> English
-    p_en, r_en = load_data(settings.PREDICTIONS_EN)
+    p_en, r_en = load_data(pred_en)
 
     bleu_en = sacrebleu.corpus_bleu(p_en, [r_en]).score
     chrf_en = sacrebleu.corpus_chrf(p_en, [r_en], word_order=2).score
@@ -60,8 +64,8 @@ def main():
     print(f"  chrF++ : {chrf_en:.2f}")
     print("=" * 45)
 
-    write_metrics(settings.PREDICTIONS_AR, bleu_ar, chrf_ar)
-    write_metrics(settings.PREDICTIONS_EN, bleu_en, chrf_en)
+    write_metrics(pred_ar, bleu_ar, chrf_ar)
+    write_metrics(pred_en, bleu_en, chrf_en)
 
 
 if __name__ == "__main__":

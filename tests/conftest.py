@@ -12,8 +12,6 @@ def env(monkeypatch):
         "HF_TOKEN": "x",
         "VAL_SIZE": "0.03",
         "TEST_SIZE": "0.1",
-        "PREDICTIONS_AR": "saves/exp10/eval_en2ar/generated_predictions.jsonl",
-        "PREDICTIONS_EN": "saves/exp10/eval_ar2en/generated_predictions.jsonl",
         "GROQ_API_KEY": "x",
         "GROQ_BASE_URL": "https://api.groq.com/openai/v1",
         "JUDGE_MODEL": "x",

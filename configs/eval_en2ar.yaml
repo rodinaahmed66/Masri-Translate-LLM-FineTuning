@@ -1,5 +1,5 @@
 model_name_or_path: Qwen/Qwen2.5-1.5B-Instruct
-adapter_name_or_path: saves/exp10/lora
+adapter_name_or_path: saves/exp/lora
 
 stage: sft
 do_predict: true
@@ -18,5 +18,5 @@ num_beams: 4
 repetition_penalty: 1.05
 fp16: true
 
-output_dir: saves/exp10/eval_en2ar
+output_dir: saves/exp/eval_en2ar
 overwrite_output_dir: true

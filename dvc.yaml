@@ -1,3 +1,6 @@
+vars:
+  - params.yaml
+
 stages:
   prepare:
     cmd: python -m src.prepare
@@ -14,70 +17,79 @@ stages:
       - data/test_ar2en.json
 
   train:
-    cmd: llamafactory-cli train configs/train.yaml
+    cmd: >-
+      llamafactory-cli train configs/train.yaml
+      output_dir=saves/${exp}/lora
+      run_name=${exp}
     deps:
       - configs/train.yaml
       - data/train.json
       - data/val.json
       - data/dataset_info.json
     outs:
-      - saves/exp10/lora:
+      - saves/${exp}/lora:
           cache: false
 
   merge_lora:
     cmd: llamafactory-cli export configs/merge.yaml
     deps:
       - configs/merge.yaml
-      - saves/exp10/lora
+      - saves/${exp}/lora
     outs:
       - saves/qwen2.5-1.5b-masri-translation:
           cache: false
 
   predict_en2ar:
-    cmd: llamafactory-cli train configs/eval_en2ar.yaml
+    cmd: >-
+      llamafactory-cli train configs/eval_en2ar.yaml
+      adapter_name_or_path=saves/${exp}/lora
+      output_dir=saves/${exp}/eval_en2ar
     deps:
       - configs/eval_en2ar.yaml
       - data/test_en2ar.json
       - data/dataset_info.json
-      - saves/exp10/lora
+      - saves/${exp}/lora
     outs:
-      - saves/exp10/eval_en2ar/generated_predictions.jsonl:
+      - saves/${exp}/eval_en2ar/generated_predictions.jsonl:
           cache: false
 
   predict_ar2en:
-    cmd: llamafactory-cli train configs/eval_ar2en.yaml
+    cmd: >-
+      llamafactory-cli train configs/eval_ar2en.yaml
+      adapter_name_or_path=saves/${exp}/lora
+      output_dir=saves/${exp}/eval_ar2en
     deps:
       - configs/eval_ar2en.yaml
       - data/test_ar2en.json
       - data/dataset_info.json
-      - saves/exp10/lora
+      - saves/${exp}/lora
     outs:
-      - saves/exp10/eval_ar2en/generated_predictions.jsonl:
+      - saves/${exp}/eval_ar2en/generated_predictions.jsonl:
           cache: false
 
   metrics:
-    cmd: python -m src.evaluate
+    cmd: python -m src.evaluate --exp ${exp}
     deps:
       - src/evaluate.py
       - configs/config.py
-      - saves/exp10/eval_en2ar/generated_predictions.jsonl
-      - saves/exp10/eval_ar2en/generated_predictions.jsonl
+      - saves/${exp}/eval_en2ar/generated_predictions.jsonl
+      - saves/${exp}/eval_ar2en/generated_predictions.jsonl
     metrics:
-      - saves/exp10/eval_en2ar/metrics.json:
+      - saves/${exp}/eval_en2ar/metrics.json:
           cache: false
-      - saves/exp10/eval_ar2en/metrics.json:
+      - saves/${exp}/eval_ar2en/metrics.json:
           cache: false
 
   judge:
-    cmd: python -m src.judge fine
+    cmd: python -m src.judge fine --exp ${exp}
     deps:
       - src/judge.py
       - src/LLM_as_Judge/JudgeModel.py
       - src/LLM_as_Judge/__init__.py
       - src/LLM_as_Judge/metrics.py
       - configs/config.py
-      - saves/exp10/eval_en2ar/generated_predictions.jsonl
-      - saves/exp10/eval_ar2en/generated_predictions.jsonl
+      - saves/${exp}/eval_en2ar/generated_predictions.jsonl
+      - saves/${exp}/eval_ar2en/generated_predictions.jsonl
     metrics:
       - saves/judge/judge_summary_fine.json:
           cache: false

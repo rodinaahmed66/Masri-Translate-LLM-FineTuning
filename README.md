@@ -69,13 +69,13 @@ PROJECT_NAME="masri-translation"
 
 VAL_SIZE=0.03
 TEST_SIZE=0.1
-
-PREDICTIONS_AR="saves/exp10/eval_en2ar/generated_predictions.jsonl"
-PREDICTIONS_EN="saves/exp10/eval_ar2en/generated_predictions.jsonl"
 ```
 
-`PREDICTIONS_AR` points to English → Egyptian Arabic predictions.
-`PREDICTIONS_EN` points to Egyptian Arabic → English predictions.
+Set the experiment name in `params.yaml` (used by DVC):
+
+```yaml
+exp: exp11
+```
 
 ---
 
@@ -101,29 +101,29 @@ These files are gitignored because they are generated locally.
 ### Step 2 — Train the LoRA adapter
 
 ```bash
-llamafactory-cli train configs/train.yaml
+llamafactory-cli train configs/train.yaml output_dir=saves/${exp}/lora run_name=${exp}
 ```
 
 The adapter is saved to:
 
 ```text
-saves/exp10/lora
+saves/${exp}/lora
 ```
 
 ### Step 3 — Generate translations
 
 ```bash
-llamafactory-cli train configs/eval_en2ar.yaml
-llamafactory-cli train configs/eval_ar2en.yaml
+llamafactory-cli train configs/eval_en2ar.yaml adapter_name_or_path=saves/${exp}/lora output_dir=saves/${exp}/eval_en2ar
+llamafactory-cli train configs/eval_ar2en.yaml adapter_name_or_path=saves/${exp}/lora output_dir=saves/${exp}/eval_ar2en
 ```
 
 > Prediction also uses `llamafactory-cli train` because the eval configs contain `do_predict: true`. This is normal for LLaMA-Factory.
 
-Both configs load:
+Both commands load:
 
 ```text
 base model: Qwen/Qwen2.5-1.5B-Instruct
-adapter:    saves/exp10/lora
+adapter:    saves/${exp}/lora
 ```
 
 Decoding settings are identical for both directions:
@@ -140,10 +140,10 @@ fp16: true
 ### Step 4 — Compute BLEU and chrF++
 
 ```bash
-python -m src.evaluate
+python -m src.evaluate --exp ${exp}
 ```
 
-This reads the two prediction files listed in `.env`, prints the scores, and writes `metrics.json` next to each prediction file.
+This reads predictions from `saves/${exp}/eval_*/generated_predictions.jsonl`, prints the scores, and writes `metrics.json` next to each prediction file.
 
 ---
 
@@ -155,8 +155,8 @@ Use the same test data and same decoding settings. The only difference should be
 |---|---|---|
 | Model | base + LoRA adapter | base only |
 | Config | `configs/eval_en2ar.yaml` / `eval_ar2en.yaml` | copy of those configs **without** `adapter_name_or_path` |
-| Adapter line | `adapter_name_or_path: saves/exp10/lora` | delete this line |
-| Output folder | `saves/exp10/eval_*` | e.g. `saves/base/eval_*` |
+| Adapter line | `adapter_name_or_path=saves/${exp}/lora` | delete this line |
+| Output folder | `saves/${exp}/eval_*` | e.g. `saves/base/eval_*` |
 | Samples | 3000 | 3000 |
 | Decoding | beams=4, no sampling | beams=4, no sampling |
 
@@ -172,17 +172,10 @@ Then in both new files:
 1. delete the `adapter_name_or_path: ...` line
 2. change `output_dir` to a new folder, e.g. `saves/base/eval_en2ar`
 
-Before scoring the base run, update `.env`:
-
-```dotenv
-PREDICTIONS_AR="saves/base/eval_en2ar/generated_predictions.jsonl"
-PREDICTIONS_EN="saves/base/eval_ar2en/generated_predictions.jsonl"
-```
-
 Then run:
 
 ```bash
-python -m src.evaluate
+python -m src.evaluate --exp base
 ```
 
 ### Do I need to merge LoRA weights?
