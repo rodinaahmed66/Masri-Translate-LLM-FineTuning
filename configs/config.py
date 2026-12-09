@@ -15,8 +15,6 @@ class Settings(BaseSettings):
     HF_TOKEN: str
     VAL_SIZE: float
     TEST_SIZE: float
-    PREDICTIONS_AR: str
-    PREDICTIONS_EN: str
 
     # LLM-as-judge. Optional so prepare/train/evaluate work without judge keys.
     GROQ_API_KEY: str

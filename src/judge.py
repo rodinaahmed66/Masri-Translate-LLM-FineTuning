@@ -19,7 +19,21 @@ USER_TURN = re.compile(r"<\|im_start\|>user\s*(.*?)\s*<\|im_end\|>", re.S)
 
 def main():
     s = get_settings()
-    tag = sys.argv[1] if len(sys.argv) > 1 else "fine"  # used in output file names
+    args = sys.argv[1:]
+    tag = "fine"
+    exp = None
+    i = 0
+    while i < len(args):
+        if args[i] == "--exp" and i + 1 < len(args):
+            exp = args[i + 1]
+            i += 2
+        elif not args[i].startswith("--"):
+            tag = args[i]
+            i += 1
+        else:
+            i += 1
+    if not exp:
+        raise SystemExit("pass --exp, e.g. python -m src.judge fine --exp exp11")
     os.makedirs(s.JUDGE_OUTPUT_DIR, exist_ok=True)
     scores_path = f"{s.JUDGE_OUTPUT_DIR}/judge_scores_{tag}.jsonl"
 
@@ -32,8 +46,8 @@ def main():
 
         with open(scores_path, "a", encoding="utf-8") as out:
             for direction, path in [
-                ("en2ar", s.PREDICTIONS_AR),
-                ("ar2en", s.PREDICTIONS_EN),
+                ("en2ar", f"saves/{exp}/eval_en2ar/generated_predictions.jsonl"),
+                ("ar2en", f"saves/{exp}/eval_ar2en/generated_predictions.jsonl"),
             ]:
                 with open(path, encoding="utf-8") as f:
                     rows = [json.loads(line) for line in f]

@@ -14,9 +14,7 @@ def _write_env(tmp_path, extra=""):
         "PROJECT_NAME=x\n"
         "HF_TOKEN=x\n"
         "VAL_SIZE=0.03\n"
-        "TEST_SIZE=0.1\n"
-        "PREDICTIONS_AR=a.jsonl\n"
-        "PREDICTIONS_EN=b.jsonl\n" + extra,
+        "TEST_SIZE=0.1\n" + extra,
         encoding="utf-8",
     )
     return path
