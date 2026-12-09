@@ -71,10 +71,11 @@ VAL_SIZE=0.03
 TEST_SIZE=0.1
 ```
 
-Set the experiment name in `params.yaml` (used by DVC):
+Set the experiment in `params.yaml` (used by DVC):
 
 ```yaml
 exp: exp11
+hub_model_id: your-hf-username/qwen2.5-1.5b-masri-translation
 ```
 
 ---
@@ -101,7 +102,7 @@ These files are gitignored because they are generated locally.
 ### Step 2 — Train the LoRA adapter
 
 ```bash
-llamafactory-cli train configs/train.yaml output_dir=saves/${exp}/lora run_name=${exp}
+llamafactory-cli train configs/train.yaml output_dir=saves/${exp}/lora run_name=${exp} hub_model_id=${hub_model_id}
 ```
 
 The adapter is saved to:
