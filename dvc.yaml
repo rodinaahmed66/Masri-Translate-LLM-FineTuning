@@ -9,6 +9,7 @@ stages:
       - src/data.py
       - src/scheme.py
       - src/models.py
+      - src/prompts.py
       - configs/config.py
     outs:
       - data/train.json
@@ -32,7 +33,10 @@ stages:
           cache: false
 
   merge_lora:
-    cmd: llamafactory-cli export configs/merge.yaml
+    cmd: >-
+      llamafactory-cli export configs/merge.yaml
+      adapter_name_or_path=saves/${exp}/lora
+      export_hub_model_id=${merged_hub_model_id}
     deps:
       - configs/merge.yaml
       - saves/${exp}/lora
@@ -72,7 +76,6 @@ stages:
     cmd: python -m src.evaluate --exp ${exp}
     deps:
       - src/evaluate.py
-      - configs/config.py
       - saves/${exp}/eval_en2ar/generated_predictions.jsonl
       - saves/${exp}/eval_ar2en/generated_predictions.jsonl
     metrics:
@@ -92,5 +95,5 @@ stages:
       - saves/${exp}/eval_en2ar/generated_predictions.jsonl
       - saves/${exp}/eval_ar2en/generated_predictions.jsonl
     metrics:
-      - saves/judge/judge_summary_fine.json:
+      - saves/judge/${exp}/judge_summary_fine.json:
           cache: false
