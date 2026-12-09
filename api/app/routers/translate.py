@@ -35,7 +35,8 @@ def tokens_per_second(result, elapsed: float) -> float:
 
 def record_translation(result, direction: str, elapsed: float, speed: float) -> None:
     LLM_RESPONSE_LATENCY.labels(direction).observe(elapsed)
-    LLM_TTFT.labels(direction).observe(result.ttft_s)
+    if result.ttft_s is not None:
+        LLM_TTFT.labels(direction).observe(result.ttft_s)
     LLM_OUTPUT_TOKENS.labels(direction).inc(result.tokens)
     if speed > 0:
         LLM_TOKENS_PER_SECOND.labels(direction).observe(speed)
@@ -98,7 +99,9 @@ async def translate(
                     output=result.text,
                     usage_details={"output_tokens": result.tokens},
                     metadata={
-                        "ttft_s": round(result.ttft_s, 3),
+                        "ttft_s": round(result.ttft_s, 3)
+                        if result.ttft_s is not None
+                        else None,
                         "mean_token_gap_s": round(mean_gap, 3),
                         "tokens_per_second": round(speed, 2),
                     },
