@@ -23,10 +23,6 @@ class GroqJudge(DeepEvalBaseLLM):
     def load_model(self):
         return self.client
 
-    @staticmethod
-    def construct_prompt(role: str, prompt: str):
-        return {"role": role, "content": prompt}
-
     def generate(self, prompt, schema=None):
         s = get_settings()
         last = None
@@ -34,7 +30,7 @@ class GroqJudge(DeepEvalBaseLLM):
             try:
                 response = self.client.chat.completions.create(
                     model=self.model,
-                    messages=[self.construct_prompt("user", prompt)],
+                    messages=[{"role": "user", "content": prompt}],
                     temperature=s.JUDGE_TEMPERATURE
                     if attempt == 0
                     else 0.3,  # at 0 a retry gives the same reply
