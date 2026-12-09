@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from ..clients import translate as translate_text
 from ..config import Settings, get_settings
-from ..deps import auth, check_len
+from ..deps import check_len
 from ..observability import (
     LLM_OUTPUT_TOKENS,
     LLM_RESPONSE_LATENCY,
@@ -31,9 +31,7 @@ def record_translation(result, direction: str, elapsed: float) -> None:
         LLM_TOKEN_GAP.labels(direction).observe(gap)
 
 
-@router.post(
-    "/translate", response_model=TranslateResponse, dependencies=[Depends(auth)]
-)
+@router.post("/translate", response_model=TranslateResponse)
 async def translate(
     req: TranslateRequest,
     request: Request,

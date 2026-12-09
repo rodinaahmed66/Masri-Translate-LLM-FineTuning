@@ -20,7 +20,6 @@ class Settings(BaseSettings):
     TTS_MAX_TEXT_LENGTH: int = 1000
 
     # API
-    API_KEY: str
     MAX_INPUT_CHARS: int
 
     # Langfuse
