@@ -57,8 +57,14 @@ LLM_TOKENS_PER_SECOND = Histogram(
 )
 TTS_LATENCY = Histogram(
     "tts_latency_seconds",
-    "Latency of the TTS service",
+    "Latency of TTS requests handled by the API, by cache result",
+    ["cache"],
     buckets=LATENCY_BUCKETS,
+)
+TTS_CACHE_EVENTS = Counter(
+    "tts_cache_events_total",
+    "TTS cache lookups by result",
+    ["result"],
 )
 UPSTREAM_ERRORS = Counter(
     "upstream_errors_total",

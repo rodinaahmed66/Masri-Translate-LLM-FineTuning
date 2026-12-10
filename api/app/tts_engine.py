@@ -1,30 +1,85 @@
 import asyncio
 import hashlib
 import io
+import logging
 import os
+import sys
 import tempfile
 import wave
+from dataclasses import dataclass
 from pathlib import Path
 
 from .config import Settings
+from .observability import TTS_CACHE_EVENTS
 
-_lock = asyncio.Semaphore(1)
+log = logging.getLogger("api")
+
+# Backends that are implemented and safe to select at startup.
+SUPPORTED_BACKENDS = frozenset({"stub", "edge", "tinyvoca"})
+
+# Local model backends share one CPU/GPU, so they run one at a time. Network
+# backends are bounded by their own timeout instead of a global lock.
+LOCAL_BACKENDS = frozenset({"tinyvoca"})
+
+EDGE_TIMEOUT_SECONDS = 15.0
 MAX_CACHE_FILES = 256
 
-AUDIO_EXT = {"stub": ".wav", "edge": ".mp3"}
-AUDIO_MEDIA_TYPE = {"stub": "audio/wav", "edge": "audio/mpeg"}
+AUDIO_EXT = {"stub": ".wav", "edge": ".mp3", "tinyvoca": ".wav"}
+AUDIO_MEDIA_TYPE = {
+    "stub": "audio/wav",
+    "edge": "audio/mpeg",
+    "tinyvoca": "audio/wav",
+}
+
+local_lock = asyncio.Semaphore(1)
+
+# Loaded once by load_model(); None until then.
+_tinyvoca: dict[str, object] = {"module": None, "model": None}
+
+
+@dataclass(frozen=True)
+class Speech:
+    data: bytes
+    media_type: str
+    cached: bool
 
 
 def media_type(settings: Settings) -> str:
     return AUDIO_MEDIA_TYPE.get(settings.TTS_BACKEND, "audio/wav")
 
 
+def voice_for(settings: Settings) -> str:
+    if settings.TTS_BACKEND == "tinyvoca":
+        return settings.TINYVOCA_VOICE
+    return settings.TTS_VOICE
+
+
+def _normalize_text(text: str) -> str:
+    return " ".join(text.split())
+
+
 def _cache_path(settings: Settings, text: str) -> Path:
-    cache_dir = Path(settings.TTS_CACHE_DIR)
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    key = hashlib.sha256(f"{settings.TTS_BACKEND}:{text}".encode()).hexdigest()
+    # The voice changes the audio, so it must be part of the key. Normalizing
+    # whitespace lets "hello  world" and " hello world\n" share one entry.
+    key = hashlib.sha256(
+        f"{settings.TTS_BACKEND}:{voice_for(settings)}:{_normalize_text(text)}".encode()
+    ).hexdigest()
     ext = AUDIO_EXT.get(settings.TTS_BACKEND, ".wav")
-    return cache_dir / f"{key}{ext}"
+    return Path(settings.TTS_CACHE_DIR) / f"{key}{ext}"
+
+
+def _read_cached(path: Path, settings: Settings) -> Speech | None:
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        return None
+    # LRU instead of FIFO: pruning sorts by mtime, so a hit must look fresh.
+    try:
+        os.utime(path)
+    except FileNotFoundError:
+        pass
+    TTS_CACHE_EVENTS.labels(result="hit").inc()
+    return Speech(data, media_type(settings), cached=True)
 
 
 def _write_atomic(path: Path, data: bytes) -> None:
@@ -73,7 +128,7 @@ def _silence_wav(seconds: float = 1.0, sr: int = 24000) -> bytes:
 
 
 async def _edge_tts(text: str, settings: Settings) -> bytes:
-    # Imported lazily so the stub backend works without the optional dependency.
+    # Imported lazily so the offline backends work without the optional dependency.
     from edge_tts import Communicate
 
     audio = bytearray()
@@ -85,36 +140,113 @@ async def _edge_tts(text: str, settings: Settings) -> bytes:
     return bytes(audio)
 
 
+def _load_tinyvoca(settings: Settings) -> None:
+    """Load the offline Egyptian model once at startup.
+
+    Raises RuntimeError (fail fast) when the checkpoint, front end data or the
+    arz espeak build is missing, instead of failing every /speak at runtime.
+    """
+    model_dir = Path(settings.TINYVOCA_MODEL_DIR)
+    checkpoint = model_dir / "tiny-voca-neural-egyptian-code-switching.pt"
+    phonemizer_data = model_dir / "phonemizer"
+
+    if not checkpoint.is_file():
+        raise RuntimeError(f"tinyvoca checkpoint not found: {checkpoint}")
+    if not (phonemizer_data / "g2p.json").is_file():
+        raise RuntimeError(f"tinyvoca phonemizer data not found: {phonemizer_data}")
+
+    os.environ.setdefault("ARZ_ESPEAK_ROOT", str(model_dir / "espeak-arz" / "build"))
+    os.environ.setdefault("DIZIONE_DATA", str(phonemizer_data))
+
+    code_dir = str(model_dir / "code")
+    if code_dir not in sys.path:
+        sys.path.insert(0, code_dir)
+
+    import torch
+
+    torch.set_num_threads(max(1, settings.TINYVOCA_THREADS))
+
+    import tiny_voca_neural as tvn
+    from arz_frontend.phonemize import verify_arz_voice
+
+    verify_arz_voice()
+    _tinyvoca["module"] = tvn
+    _tinyvoca["model"] = tvn.load(str(checkpoint))
+    log.info(
+        "tinyvoca loaded from %s (voice=%s, threads=%d)",
+        checkpoint,
+        settings.TINYVOCA_VOICE,
+        settings.TINYVOCA_THREADS,
+    )
+
+
+def _tinyvoca_wav(text: str, settings: Settings) -> bytes:
+    module = _tinyvoca["module"]
+    model = _tinyvoca["model"]
+    if module is None or model is None:
+        raise RuntimeError("tinyvoca model is not loaded")
+
+    samples = module.speak(model, text, settings.TINYVOCA_VOICE)
+    sr = int(getattr(model.config, "sample_rate", 24000))
+
+    # float32 [-1, 1] -> 16-bit PCM without needing libsndfile.
+    import numpy as np
+
+    pcm = (np.clip(samples, -1.0, 1.0) * 32767.0).astype("<i2")
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wav_file:
+        wav_file.setnchannels(1)
+        wav_file.setsampwidth(2)
+        wav_file.setframerate(sr)
+        wav_file.writeframes(pcm.tobytes())
+    return buf.getvalue()
+
+
 async def _generate(text: str, settings: Settings) -> bytes:
     if settings.TTS_BACKEND == "stub":
         return _silence_wav()
     if settings.TTS_BACKEND == "edge":
-        return await _edge_tts(text, settings)
-    if settings.TTS_BACKEND == "namaa":
-        # TODO: wire NAMAA model loading/generation.
-        raise NotImplementedError("wire the NAMAA loading code from the model card")
+        # A stalled connection must not pin the request (and the endpoint) open.
+        return await asyncio.wait_for(
+            _edge_tts(text, settings), timeout=EDGE_TIMEOUT_SECONDS
+        )
+    if settings.TTS_BACKEND == "tinyvoca":
+        # CPU-bound: keep the event loop free.
+        return await asyncio.to_thread(_tinyvoca_wav, text, settings)
     raise ValueError(f"unknown TTS_BACKEND: {settings.TTS_BACKEND}")
 
 
 async def load_model(settings: Settings) -> None:
-    Path(settings.TTS_CACHE_DIR).mkdir(parents=True, exist_ok=True)
-    if settings.TTS_BACKEND == "namaa":
-        # TODO: load the real TTS model once and keep it in memory.
-        raise NotImplementedError("wire the NAMAA loading code from the model card")
-
-
-async def synthesize(settings: Settings, text: str) -> tuple[bytes, str]:
-    path = _cache_path(settings, text)
-    if path.exists():
-        return path.read_bytes(), media_type(settings)
-
-    async with _lock:
-        if path.exists():
-            return path.read_bytes(), media_type(settings)
-
-        audio = await _generate(text, settings)
-        _write_atomic(path, audio)
-        _prune_cache(
-            path.parent, getattr(settings, "TTS_CACHE_MAX_FILES", MAX_CACHE_FILES)
+    """Validate configuration at startup instead of failing inside /speak."""
+    if settings.TTS_BACKEND not in SUPPORTED_BACKENDS:
+        supported = ", ".join(sorted(SUPPORTED_BACKENDS))
+        raise RuntimeError(
+            f"unsupported TTS_BACKEND {settings.TTS_BACKEND!r}; supported: {supported}"
         )
-        return audio, media_type(settings)
+    Path(settings.TTS_CACHE_DIR).mkdir(parents=True, exist_ok=True)
+    if settings.TTS_BACKEND == "tinyvoca":
+        await asyncio.to_thread(_load_tinyvoca, settings)
+
+
+async def _render(path: Path, settings: Settings, text: str) -> Speech:
+    cached = _read_cached(path, settings)
+    if cached is not None:
+        return cached
+
+    TTS_CACHE_EVENTS.labels(result="miss").inc()
+    audio = await _generate(text, settings)
+    _write_atomic(path, audio)
+    _prune_cache(path.parent, settings.TTS_CACHE_MAX_FILES)
+    return Speech(audio, media_type(settings), cached=False)
+
+
+async def synthesize(settings: Settings, text: str) -> Speech:
+    path = _cache_path(settings, text)
+    cached = _read_cached(path, settings)
+    if cached is not None:
+        return cached
+
+    if settings.TTS_BACKEND in LOCAL_BACKENDS:
+        async with local_lock:
+            return await _render(path, settings, text)
+    return await _render(path, settings, text)

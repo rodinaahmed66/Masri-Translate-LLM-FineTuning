@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 
 import httpx
 import pytest
@@ -18,7 +19,6 @@ def make_settings() -> Settings:
         MAX_NEW_TOKENS=16,
         REPETITION_PENALTY=1.0,
         TTS_BACKEND="stub",
-        TTS_REF_AUDIO="/app/reference_egyptian.wav",
         TTS_CACHE_DIR="/tmp/tts_cache",
         TTS_MAX_TEXT_LENGTH=1000,
         MAX_INPUT_CHARS=50,
@@ -39,7 +39,7 @@ def client(monkeypatch):
         )
 
     async def fake_speak(settings, text):
-        return b"RIFFfake", "audio/wav"
+        return tts_engine.Speech(b"RIFFfake", "audio/wav", cached=False)
 
     async def fake_load_model(settings):
         return None
@@ -110,7 +110,7 @@ def test_speak(client):
 
 def test_speak_returns_backend_media_type(client, monkeypatch):
     async def fake_speak(settings, text):
-        return b"ID3fake", "audio/mpeg"
+        return tts_engine.Speech(b"ID3fake", "audio/mpeg", cached=False)
 
     monkeypatch.setattr("app.routers.speak.synthesize", fake_speak)
     response = client.post("/speak", json={"text": "ازيك"})
@@ -122,6 +122,8 @@ def test_media_type_matches_backend():
     assert tts_engine.media_type(make_settings()) == "audio/wav"
     edge = make_settings().model_copy(update={"TTS_BACKEND": "edge"})
     assert tts_engine.media_type(edge) == "audio/mpeg"
+    tiny = make_settings().model_copy(update={"TTS_BACKEND": "tinyvoca"})
+    assert tts_engine.media_type(tiny) == "audio/wav"
 
 
 def test_edge_cache_uses_mp3(tmp_path):
@@ -129,6 +131,113 @@ def test_edge_cache_uses_mp3(tmp_path):
         update={"TTS_BACKEND": "edge", "TTS_CACHE_DIR": str(tmp_path)}
     )
     assert tts_engine._cache_path(edge, "ازيك").suffix == ".mp3"
+
+
+def test_cache_hit_reuses_one_file_and_touches_mtime(tmp_path):
+    settings = make_settings().model_copy(update={"TTS_CACHE_DIR": str(tmp_path)})
+    first = asyncio.run(tts_engine.synthesize(settings, "  ازيك   يا  صاحبي "))
+    files = list(tmp_path.glob("*.wav"))
+    assert len(files) == 1
+
+    os.utime(files[0], (1_000_000, 1_000_000))
+    second = asyncio.run(tts_engine.synthesize(settings, "ازيك يا صاحبي"))
+
+    assert second.cached is True
+    assert second.data == first.data
+    assert files[0].stat().st_mtime > 1_000_000
+    assert len(list(tmp_path.glob("*.wav"))) == 1
+
+
+def test_cache_key_includes_voice_and_normalizes_text(tmp_path):
+    base = make_settings().model_copy(
+        update={"TTS_BACKEND": "edge", "TTS_CACHE_DIR": str(tmp_path)}
+    )
+    other_voice = base.model_copy(update={"TTS_VOICE": "ar-EG-ShakirNeural"})
+
+    assert tts_engine._cache_path(base, "hello") != tts_engine._cache_path(
+        other_voice, "hello"
+    )
+    assert tts_engine._cache_path(base, "  hello \n world ") == tts_engine._cache_path(
+        base, "hello world"
+    )
+
+
+def test_prune_removes_oldest(tmp_path):
+    for i in range(3):
+        path = tmp_path / f"{i}.wav"
+        path.write_bytes(b"x")
+        os.utime(path, (1_000 + i, 1_000 + i))
+
+    tts_engine._prune_cache(tmp_path, 2)
+
+    assert not (tmp_path / "0.wav").exists()
+    assert (tmp_path / "1.wav").exists()
+    assert (tmp_path / "2.wav").exists()
+
+
+def test_tinyvoca_cache_key_includes_its_voice(tmp_path):
+    female = make_settings().model_copy(
+        update={
+            "TTS_BACKEND": "tinyvoca",
+            "TINYVOCA_VOICE": "arzcs_female",
+            "TTS_CACHE_DIR": str(tmp_path),
+        }
+    )
+    male = female.model_copy(update={"TINYVOCA_VOICE": "arzcs_male"})
+    assert tts_engine._cache_path(female, "ازيك") != tts_engine._cache_path(
+        male, "ازيك"
+    )
+
+
+def test_tinyvoca_missing_model_fails_at_startup(tmp_path):
+    settings = make_settings().model_copy(
+        update={"TTS_BACKEND": "tinyvoca", "TINYVOCA_MODEL_DIR": str(tmp_path)}
+    )
+    with pytest.raises(RuntimeError, match="tinyvoca checkpoint not found"):
+        asyncio.run(tts_engine.load_model(settings))
+
+
+def test_tinyvoca_generate_returns_wav(tmp_path, monkeypatch):
+    settings = make_settings().model_copy(
+        update={
+            "TTS_BACKEND": "tinyvoca",
+            "TINYVOCA_MODEL_DIR": str(tmp_path),
+            "TTS_CACHE_DIR": str(tmp_path),
+        }
+    )
+    monkeypatch.setattr(
+        tts_engine, "_tinyvoca_wav", lambda text, settings: b"RIFFtiny"
+    )
+
+    speech = asyncio.run(tts_engine.synthesize(settings, "ازيك يا صاحبي"))
+
+    assert speech.data == b"RIFFtiny"
+    assert speech.media_type == "audio/wav"
+    assert speech.cached is False
+    assert len(list(tmp_path.glob("*.wav"))) == 1
+
+
+@pytest.mark.parametrize("backend", ["edge-typo", "not-a-backend"])
+def test_unsupported_backend_fails_at_startup(backend):
+    settings = make_settings().model_copy(update={"TTS_BACKEND": backend})
+    with pytest.raises(RuntimeError, match="unsupported TTS_BACKEND"):
+        asyncio.run(tts_engine.load_model(settings))
+
+
+def test_edge_timeout_does_not_hang(monkeypatch, tmp_path):
+    settings = make_settings().model_copy(
+        update={"TTS_BACKEND": "edge", "TTS_CACHE_DIR": str(tmp_path)}
+    )
+
+    async def slow_edge(text, settings):
+        await asyncio.sleep(5)
+        return b""
+
+    monkeypatch.setattr(tts_engine, "_edge_tts", slow_edge)
+    monkeypatch.setattr(tts_engine, "EDGE_TIMEOUT_SECONDS", 0.01)
+
+    with pytest.raises(asyncio.TimeoutError):
+        asyncio.run(tts_engine.synthesize(settings, "hi"))
 
 
 def test_llm_down_gives_502(client, monkeypatch):

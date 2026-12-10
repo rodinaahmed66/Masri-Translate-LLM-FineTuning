@@ -16,7 +16,9 @@ class Settings(BaseSettings):
     # TTS
     TTS_BACKEND: str = "stub"
     TTS_VOICE: str = "ar-EG-SalmaNeural"
-    TTS_REF_AUDIO: str = "/app/reference_egyptian.wav"
+    TINYVOCA_MODEL_DIR: str = "/app/tts-model"
+    TINYVOCA_VOICE: str = "arzcs_male"
+    TINYVOCA_THREADS: int = 1
     TTS_CACHE_DIR: str = "/tmp/tts_cache"
     TTS_MAX_TEXT_LENGTH: int = 1000
     TTS_CACHE_MAX_FILES: int = 256

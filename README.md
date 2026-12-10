@@ -276,11 +276,17 @@ LLM_URL=https://your-tunnel.trycloudflare.com/v1/chat/completions
 LLM_MODEL=masri
 ```
 
-`TTS_BACKEND=edge` (the default) uses Microsoft Edge's Arabic voices and returns
-real speech — no API key, but it needs internet. Pick the voice with `TTS_VOICE`
-(default `ar-EG-SalmaNeural`). `TTS_BACKEND=stub` returns a silent WAV for
-offline work or tests; `namaa` is not wired yet. Langfuse is optional — leave the
-keys blank to disable it.
+`TTS_BACKEND=tinyvoca` (the default) runs the offline
+[`oddadmix/tiny-voca-neural-egyptian-code-switching`](https://huggingface.co/oddadmix/tiny-voca-neural-egyptian-code-switching)
+model inside the API container: 23 MB, CPU-only, Egyptian Cairene with English
+code-switching. The Docker image builds the `arz` espeak-ng fork and downloads
+the checkpoint, so the first `docker compose up --build` needs internet; later
+builds reuse the layer cache. `TINYVOCA_VOICE` selects `arzcs_male` (default)
+or `arzcs_male`.
+
+`TTS_BACKEND=edge` uses Microsoft Edge's Arabic voices instead (online, no API
+key, but an unofficial endpoint with no SLA). `TTS_BACKEND=stub` returns a silent
+WAV for offline tests. Langfuse is optional — leave the keys blank to disable it.
 
 ### 8.3 Run locally
 

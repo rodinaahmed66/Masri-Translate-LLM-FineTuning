@@ -8,9 +8,6 @@ services:
     env_file:
       - ../api/.env
     environment:
-      - TTS_BACKEND=${TTS_BACKEND:-edge}
-      - TTS_VOICE=${TTS_VOICE:-ar-EG-SalmaNeural}
-      - TTS_REF_AUDIO=${TTS_REF_AUDIO:-/app/reference_egyptian.wav}
       - TTS_CACHE_DIR=/tmp/tts_cache
     ports:
       - "8000:8000"
