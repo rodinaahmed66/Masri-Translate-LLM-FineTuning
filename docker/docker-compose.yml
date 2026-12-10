@@ -39,10 +39,14 @@ services:
 
   alertmanager:
     image: prom/alertmanager:latest
+    # Alertmanager has no env-expansion flag, so render the webhook URL into a
+    # writable config at startup.
+    entrypoint: ["/bin/sh", "-c"]
     command:
-      - --config.file=/etc/alertmanager/alertmanager.yml
-      - --storage.path=/alertmanager
-      - --config.expand-env
+      - |
+        sed "s|__WEBHOOK_URL__|$${ALERTMANAGER_WEBHOOK_URL}|g" \
+          /etc/alertmanager/alertmanager.yml > /tmp/alertmanager.yml
+        exec /bin/alertmanager --config.file=/tmp/alertmanager.yml --storage.path=/alertmanager
     environment:
       - ALERTMANAGER_WEBHOOK_URL=${ALERTMANAGER_WEBHOOK_URL:-http://alert-sink:8080/alerts}
     volumes:
