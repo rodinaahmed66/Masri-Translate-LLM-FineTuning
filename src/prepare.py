@@ -16,6 +16,9 @@ INSTR_AR2EN = INSTRUCTIONS["ar2en"]
 
 def main():
     settings = get_settings()
+    login(token=settings.HF_TOKEN)
+    wandb.login(key=settings.WANDB_API_KEY)
+
     tokenizer = Tokenizer()
 
     loader = DataLoader(settings.DATA_NAME)
@@ -63,9 +66,6 @@ def main():
 
     with open("data/val.json", "w", encoding="utf-8") as f:
         json.dump(val_rows, f, ensure_ascii=False, indent=2)
-
-    login(token=settings.HF_TOKEN)
-    wandb.login(key=settings.WANDB_API_KEY)
 
 
 if __name__ == "__main__":
