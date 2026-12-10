@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run vLLM directly (local or Kaggle), without Docker.
 set -euo pipefail
-MODEL="${1:-rodinaahmed30/qwen2.5-1.5b-masri-translation}"
+MODEL="${1:-your-hf-username/qwen2.5-1.5b-masri-translation}"
 vllm serve "$MODEL" \
   --served-model-name masri \
   --dtype float16 \
