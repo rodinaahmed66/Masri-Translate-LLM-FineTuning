@@ -8,13 +8,20 @@ import sacrebleu
 
 def load_data(filepath):
     preds, refs = [], []
+    skipped = 0
     with open(filepath, encoding="utf-8") as f:
         for line in f:
             if not line.strip():
                 continue
             d = json.loads(line)
-            preds.append(d["predict"].strip())
-            refs.append(d["label"].strip())
+            pred, ref = d.get("predict"), d.get("label")
+            if not isinstance(pred, str) or not isinstance(ref, str):
+                skipped += 1
+                continue
+            preds.append(pred.strip())
+            refs.append(ref.strip())
+    if skipped:
+        print(f"  warning: skipped {skipped} row(s) without text")
     return preds, refs
 
 
@@ -49,6 +56,7 @@ def main():
 
     print("=" * 45)
     print(" 🇪🇬 English -> Egyptian Arabic Evaluation:")
+    print(f"  rows   : {len(p_ar)}")
     print(f"  BLEU   : {bleu_ar:.2f}")
     print(f"  chrF++ : {chrf_ar:.2f}")
 
@@ -60,6 +68,7 @@ def main():
 
     print("=" * 45)
     print(" 🇬🇧 Egyptian Arabic -> English Evaluation:")
+    print(f"  rows   : {len(p_en)}")
     print(f"  BLEU   : {bleu_en:.2f}")
     print(f"  chrF++ : {chrf_en:.2f}")
     print("=" * 45)
