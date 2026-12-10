@@ -19,7 +19,7 @@ async def speak(
     request: Request,
     settings: Settings = Depends(get_settings),
 ):
-    check_len(req.text, settings)
+    check_len(req.text, settings, "TTS_MAX_TEXT_LENGTH")
     start = time.perf_counter()
     try:
         audio = await synthesize(settings, req.text)

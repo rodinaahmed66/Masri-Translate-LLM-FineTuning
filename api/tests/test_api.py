@@ -84,6 +84,23 @@ def test_too_long(client):
     assert response.status_code == 413
 
 
+def test_speak_uses_tts_limit_not_input_limit(client):
+    # MAX_INPUT_CHARS is 50 in the test settings; speech has its own limit.
+    response = client.post("/speak", json={"text": "a" * 60})
+    assert response.status_code == 200
+
+
+def test_speak_rejects_over_tts_limit(client):
+    settings = client.app.dependency_overrides[get_settings]()
+    original = settings.TTS_MAX_TEXT_LENGTH
+    settings.TTS_MAX_TEXT_LENGTH = 5
+    try:
+        response = client.post("/speak", json={"text": "a" * 6})
+    finally:
+        settings.TTS_MAX_TEXT_LENGTH = original
+    assert response.status_code == 413
+
+
 def test_speak(client):
     response = client.post("/speak", json={"text": "ازيك"})
     assert response.status_code == 200

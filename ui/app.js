@@ -10,7 +10,8 @@ const inputLabel = document.querySelector("#input-label");
 const outputLabel = document.querySelector("#output-label");
 
 let direction = "en2ar";
-let translated = "";
+// True only when the text currently in the output pane is Arabic (TTS speaks Arabic).
+let outputIsArabic = false;
 
 const labels = {
   en2ar: {
@@ -30,6 +31,10 @@ function setStatus(text, isError = false) {
   status.classList.toggle("is-error", isError);
 }
 
+function updateSpeakButton() {
+  speakButton.disabled = !(outputIsArabic && output.value.trim());
+}
+
 function setDirection(next) {
   direction = next;
   inputLabel.textContent = labels[next].input;
@@ -38,7 +43,7 @@ function setDirection(next) {
   directionButtons.forEach((button) => {
     button.classList.toggle("is-active", button.dataset.direction === next);
   });
-  speakButton.disabled = !(next === "en2ar" && translated);
+  updateSpeakButton();
 }
 
 function setLoading(isLoading) {
@@ -61,8 +66,8 @@ async function translate() {
   setLoading(true);
   setStatus("Translating...");
   output.value = "";
-  translated = "";
-  speakButton.disabled = true;
+  outputIsArabic = false;
+  updateSpeakButton();
 
   try {
     const response = await fetch("/translate", {
@@ -83,8 +88,9 @@ async function translate() {
       throw new Error(detail);
     }
 
-    translated = data.translation || "";
-    output.value = translated;
+    output.value = data.translation || "";
+    outputIsArabic = direction === "en2ar";
+    updateSpeakButton();
     const speed = typeof data.tokens_per_second === "number" ? data.tokens_per_second.toFixed(1) : null;
     const tokens = typeof data.output_tokens === "number" ? data.output_tokens : null;
     const parts = [`Done in ${Math.round(data.latency_ms)} ms`];
@@ -95,7 +101,6 @@ async function translate() {
       parts.push(`${speed} tok/s`);
     }
     setStatus(parts.join(" · "));
-    speakButton.disabled = !(direction === "en2ar" && translated);
   } catch (error) {
     output.value = "";
     setStatus(error.message || "Translation failed. Please try again.", true);
@@ -128,13 +133,13 @@ async function speak() {
     const audio = new Audio(audioUrl);
     audio.onended = () => {
       URL.revokeObjectURL(audioUrl);
-      speakButton.disabled = false;
+      updateSpeakButton();
     };
     await audio.play();
     setStatus("");
   } catch (error) {
     setStatus(error.message, true);
-    speakButton.disabled = false;
+    updateSpeakButton();
   }
 }
 
@@ -144,7 +149,9 @@ swapButton.addEventListener("click", () => {
   const previous = input.value;
   input.value = output.value;
   output.value = previous;
-  translated = output.value;
+  // After swapping, the output holds the old input, so it is Arabic only if the
+  // old direction was Masri -> English.
+  outputIsArabic = direction === "ar2en";
   setDirection(direction === "en2ar" ? "ar2en" : "en2ar");
   updateCount();
   setStatus("");
