@@ -32,6 +32,33 @@ services:
       - prometheus_data:/prometheus
     ports:
       - "9090:9090"
+    depends_on:
+      - alertmanager
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:latest
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --config.expand-env
+    environment:
+      - ALERTMANAGER_WEBHOOK_URL=${ALERTMANAGER_WEBHOOK_URL:-http://alert-sink:8080/alerts}
+    volumes:
+      - ../monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    ports:
+      - "9093:9093"
+    depends_on:
+      - alert-sink
+    restart: unless-stopped
+
+  alert-sink:
+    # Dev webhook target so alerts are delivered out of the box. Point
+    # ALERTMANAGER_WEBHOOK_URL at Slack/PagerDuty/etc. for real notifications.
+    image: mendhak/http-https-echo:latest
+    ports:
+      - "8081:8080"
     restart: unless-stopped
 
   grafana:
@@ -67,4 +94,5 @@ services:
 
 volumes:
   prometheus_data:
+  alertmanager_data:
   grafana_data:

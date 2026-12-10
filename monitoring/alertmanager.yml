@@ -1,0 +1,24 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: default
+  group_by: [alertname, severity]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 3h
+
+# A critical alert for an alertname suppresses the matching warning.
+inhibit_rules:
+  - source_matchers: ['severity="critical"']
+    target_matchers: ['severity="warning"']
+    equal: [alertname]
+
+receivers:
+  - name: default
+    # URL comes from ALERTMANAGER_WEBHOOK_URL (expanded via --config.expand-env).
+    # Default points at the bundled alert-sink; point it at Slack/PagerDuty/etc.
+    # for real notifications.
+    webhook_configs:
+      - url: ${ALERTMANAGER_WEBHOOK_URL}
+        send_resolved: true
