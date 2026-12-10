@@ -33,8 +33,9 @@ def main():
             i += 1
     if not exp:
         raise SystemExit("pass --exp, e.g. python -m src.judge fine --exp exp11")
-    os.makedirs(s.JUDGE_OUTPUT_DIR, exist_ok=True)
-    scores_path = f"{s.JUDGE_OUTPUT_DIR}/judge_scores_{tag}.jsonl"
+    out_dir = f"{s.JUDGE_OUTPUT_DIR}/{exp}"
+    os.makedirs(out_dir, exist_ok=True)
+    scores_path = f"{out_dir}/judge_scores_{tag}.jsonl"
 
     def run_judge():
         metrics = build_metrics(GroqJudge())
@@ -132,7 +133,7 @@ def main():
     print(summary.to_string())
     print(f"rows judged: {len(rows)} | failed metric calls: {failed}")
 
-    summary.to_json(f"{s.JUDGE_OUTPUT_DIR}/judge_summary_{tag}.json", indent=2)
+    summary.to_json(f"{out_dir}/judge_summary_{tag}.json", indent=2)
 
     # Spot-check: the lowest-scored examples with the judge's reasons
     def show_lowest(criterion="overall", n=5):
