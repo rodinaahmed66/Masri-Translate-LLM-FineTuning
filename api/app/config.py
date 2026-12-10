@@ -15,6 +15,7 @@ class Settings(BaseSettings):
 
     # TTS
     TTS_BACKEND: str = "stub"
+    TTS_VOICE: str = "ar-EG-SalmaNeural"
     TTS_REF_AUDIO: str = "/app/reference_egyptian.wav"
     TTS_CACHE_DIR: str = "/tmp/tts_cache"
     TTS_MAX_TEXT_LENGTH: int = 1000

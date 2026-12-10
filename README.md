@@ -276,8 +276,11 @@ LLM_URL=https://your-tunnel.trycloudflare.com/v1/chat/completions
 LLM_MODEL=masri
 ```
 
-`TTS_BACKEND=stub` returns silence so the UI works without a TTS model; `namaa`
-is not wired yet. Langfuse is optional — leave the keys blank to disable it.
+`TTS_BACKEND=edge` (the default) uses Microsoft Edge's Arabic voices and returns
+real speech — no API key, but it needs internet. Pick the voice with `TTS_VOICE`
+(default `ar-EG-SalmaNeural`). `TTS_BACKEND=stub` returns a silent WAV for
+offline work or tests; `namaa` is not wired yet. Langfuse is optional — leave the
+keys blank to disable it.
 
 ### 8.3 Run locally
 

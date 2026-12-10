@@ -16,9 +16,9 @@ inhibit_rules:
 
 receivers:
   - name: default
-    # URL comes from ALERTMANAGER_WEBHOOK_URL (expanded via --config.expand-env).
-    # Default points at the bundled alert-sink; point it at Slack/PagerDuty/etc.
-    # for real notifications.
+    # __WEBHOOK_URL__ is replaced at container start from ALERTMANAGER_WEBHOOK_URL
+    # (default: the bundled alert-sink). Point it at Slack/PagerDuty/etc. for
+    # real notifications.
     webhook_configs:
-      - url: ${ALERTMANAGER_WEBHOOK_URL}
+      - url: __WEBHOOK_URL__
         send_resolved: true

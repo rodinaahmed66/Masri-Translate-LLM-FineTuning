@@ -39,7 +39,7 @@ def client(monkeypatch):
         )
 
     async def fake_speak(settings, text):
-        return b"RIFFfake"
+        return b"RIFFfake", "audio/wav"
 
     async def fake_load_model(settings):
         return None
@@ -105,6 +105,30 @@ def test_speak(client):
     response = client.post("/speak", json={"text": "ازيك"})
     assert response.status_code == 200
     assert response.content == b"RIFFfake"
+    assert response.headers["content-type"] == "audio/wav"
+
+
+def test_speak_returns_backend_media_type(client, monkeypatch):
+    async def fake_speak(settings, text):
+        return b"ID3fake", "audio/mpeg"
+
+    monkeypatch.setattr("app.routers.speak.synthesize", fake_speak)
+    response = client.post("/speak", json={"text": "ازيك"})
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/mpeg"
+
+
+def test_media_type_matches_backend():
+    assert tts_engine.media_type(make_settings()) == "audio/wav"
+    edge = make_settings().model_copy(update={"TTS_BACKEND": "edge"})
+    assert tts_engine.media_type(edge) == "audio/mpeg"
+
+
+def test_edge_cache_uses_mp3(tmp_path):
+    edge = make_settings().model_copy(
+        update={"TTS_BACKEND": "edge", "TTS_CACHE_DIR": str(tmp_path)}
+    )
+    assert tts_engine._cache_path(edge, "ازيك").suffix == ".mp3"
 
 
 def test_llm_down_gives_502(client, monkeypatch):
