@@ -217,6 +217,7 @@ configs/
   train.yaml         # LoRA training config
   eval_en2ar.yaml    # English -> Egyptian Arabic prediction
   eval_ar2en.yaml    # Egyptian Arabic -> English prediction
+  merge.yaml         # merge LoRA into a standalone model
 
 src/
   prepare.py         # builds train/val/test JSON files
@@ -224,6 +225,15 @@ src/
   scheme.py          # converts pairs to Alpaca rows
   models.py          # tokenizer helpers
   evaluate.py        # BLEU and chrF++ scoring
+  judge.py           # LLM-as-judge scoring
+
+api/                 # FastAPI service (translate + speak) that also serves the UI
+  app/               # config, routers, clients, TTS, observability
+ui/                  # static single-page UI (HTML/CSS/JS), served by the API
+serving/run_vllm.sh  # starts vLLM locally or on Kaggle
+monitoring/          # Prometheus rules, Alertmanager config, Grafana dashboard
+docker/              # docker-compose stack (api, prometheus, alertmanager, grafana)
+loadtest/            # Locust load-test script
 
 data/
   dataset_info.json  # LLaMA-Factory dataset registry
@@ -234,7 +244,81 @@ tests/               # pytest tests
 
 ---
 
-## 8. Tests and linting
+## 8. Run the API and UI
+
+The UI is a static page served by the FastAPI app at `/`, so one process serves
+both. The API also exposes `/health`, `/translate`, `/speak`, `/metrics` (for
+Prometheus), and `/docs` (OpenAPI).
+
+### 8.1 Prerequisite: a running LLM endpoint
+
+The API talks to an OpenAI-compatible endpoint. Start vLLM (locally or on Kaggle)
+and note its URL:
+
+```bash
+# serve the merged model, or point at a tunnel from Kaggle
+serving/run_vllm.sh your-hf-username/qwen2.5-1.5b-masri-translation
+```
+
+`serving/run_vllm.sh` exposes the model as `masri`, which matches `LLM_MODEL` in
+`api/.env.example`.
+
+### 8.2 Configure the API
+
+```bash
+cp api/.env.example api/.env
+```
+
+Then set `LLM_URL` (and `LLM_MODEL` if you renamed the served model):
+
+```dotenv
+LLM_URL=https://your-tunnel.trycloudflare.com/v1/chat/completions
+LLM_MODEL=masri
+```
+
+`TTS_BACKEND=stub` returns silence so the UI works without a TTS model; `namaa`
+is not wired yet. Langfuse is optional — leave the keys blank to disable it.
+
+### 8.3 Run locally
+
+```bash
+pip install -e ".[serve]"
+
+cd api
+PYTHONPATH=.. uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+Open <http://localhost:8000> for the UI and
+<http://localhost:8000/docs> for the API docs.
+
+> `PYTHONPATH=..` lets the API import the shared prompts from `src/` when it is
+> started from `api/`. Without it you get `ModuleNotFoundError: No module named
+> 'prompts'`.
+
+### 8.4 Run with Docker
+
+```bash
+cp api/.env.example api/.env        # required by docker/docker-compose.yml
+cp docker/.env.example docker/.env  # optional: Grafana/Alertmanager overrides
+
+docker compose -f docker/docker-compose.yml up --build
+```
+
+| Service | URL |
+|---|---|
+| UI + API | <http://localhost:8000> |
+| Prometheus | <http://localhost:9090> |
+| Alertmanager | <http://localhost:9093> |
+| Alert webhook sink | <http://localhost:8081> |
+| Grafana | <http://localhost:3000> (admin / `GRAFANA_ADMIN_PASSWORD`, default `admin`) |
+
+Prometheus scrapes the API and routes firing rules to Alertmanager. By default
+alerts go to the bundled `alert-sink`; set `ALERTMANAGER_WEBHOOK_URL` in
+`docker/.env` (Slack/PagerDuty/generic webhook) to deliver them somewhere real.
+
+---
+
+## 9. Tests and linting
 
 ```bash
 pytest -v
