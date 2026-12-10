@@ -22,11 +22,11 @@ async def speak(
     check_len(req.text, settings, "TTS_MAX_TEXT_LENGTH")
     start = time.perf_counter()
     try:
-        audio = await synthesize(settings, req.text)
+        audio, content_type = await synthesize(settings, req.text)
     except Exception as error:
         UPSTREAM_ERRORS.labels("tts").inc()
         log.error("tts error: %s", error)
         raise HTTPException(502, "tts backend unavailable")
 
     TTS_LATENCY.observe(time.perf_counter() - start)
-    return Response(audio, media_type="audio/wav")
+    return Response(audio, media_type=content_type)

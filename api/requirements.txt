@@ -6,3 +6,4 @@ pydantic-settings>=2.2
 prometheus-client>=0.20
 prometheus-fastapi-instrumentator>=7.0
 langfuse>=5.0
+edge-tts>=6.1
