@@ -1,6 +1,6 @@
 ### configs/merge.yaml
 model_name_or_path: Qwen/Qwen2.5-1.5B-Instruct
-adapter_name_or_path: rodinaahmed30/qwen1.5b-masri-2-5ways
+adapter_name_or_path: your-hf-username/qwen1.5b-masri-2-5ways
 template: qwen
 finetuning_type: lora
 infer_dtype: bfloat16
@@ -10,4 +10,4 @@ export_dir: saves/qwen2.5-1.5b-masri-translation
 export_size: 5
 export_device: cpu
 export_legacy_format: false
-export_hub_model_id: rodinaahmed30/qwen2.5-1.5b-masri-translation
+export_hub_model_id: your-hf-username/qwen2.5-1.5b-masri-translation
