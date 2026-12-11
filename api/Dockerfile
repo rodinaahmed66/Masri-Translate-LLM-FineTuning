@@ -26,15 +26,28 @@ FROM python:3.11-slim AS model
 ENV PIP_DEFAULT_TIMEOUT=180 \
     PIP_RETRIES=20 \
     HF_HUB_DOWNLOAD_TIMEOUT=180
-RUN pip install --no-cache-dir "huggingface_hub==0.27.1"
-RUN python - <<'PY'
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install "huggingface_hub==0.27.1"
+RUN --mount=type=cache,target=/root/.cache/huggingface \
+    python - <<'PY'
+import time
+
 from huggingface_hub import snapshot_download
 
-snapshot_download(
+kwargs = dict(
     repo_id="oddadmix/tiny-voca-neural-egyptian-code-switching",
     local_dir="/models",
     allow_patterns=["*.pt", "config.json", "LICENSE", "code/**", "phonemizer/**"],
 )
+for attempt in range(1, 11):
+    try:
+        snapshot_download(**kwargs)
+        break
+    except Exception as exc:  # flaky links drop long downloads
+        print(f"model download attempt {attempt} failed: {exc}", flush=True)
+        time.sleep(10)
+else:
+    raise SystemExit("model download failed after 10 attempts")
 PY
 RUN rm -rf /models/.cache
 
@@ -50,8 +63,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DIZIONE_DATA=/app/tts-model/phonemizer \
     HF_HUB_DISABLE_TELEMETRY=1
 COPY api/requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 \
-    && pip install --no-cache-dir -r requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 \
+    && pip install -r requirements.txt
 COPY --from=espeak /src/espeak/build /app/tts-model/espeak-arz/build
 COPY --from=model /models /app/tts-model
 COPY api/app ./app
