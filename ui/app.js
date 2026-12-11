@@ -10,8 +10,6 @@ const inputLabel = document.querySelector("#input-label");
 const outputLabel = document.querySelector("#output-label");
 
 let direction = "en2ar";
-// True only when the text currently in the output pane is Arabic (TTS speaks Arabic).
-let outputIsArabic = false;
 
 const labels = {
   en2ar: {
@@ -32,7 +30,8 @@ function setStatus(text, isError = false) {
 }
 
 function updateSpeakButton() {
-  speakButton.disabled = !(outputIsArabic && output.value.trim());
+  // The masri voice speaks both Arabic and English, so any output is speakable.
+  speakButton.disabled = !output.value.trim();
 }
 
 function setDirection(next) {
@@ -66,7 +65,6 @@ async function translate() {
   setLoading(true);
   setStatus("Translating...");
   output.value = "";
-  outputIsArabic = false;
   updateSpeakButton();
 
   try {
@@ -89,7 +87,6 @@ async function translate() {
     }
 
     output.value = data.translation || "";
-    outputIsArabic = direction === "en2ar";
     updateSpeakButton();
     const speed = typeof data.tokens_per_second === "number" ? data.tokens_per_second.toFixed(1) : null;
     const tokens = typeof data.output_tokens === "number" ? data.output_tokens : null;
@@ -149,9 +146,6 @@ swapButton.addEventListener("click", () => {
   const previous = input.value;
   input.value = output.value;
   output.value = previous;
-  // After swapping, the output holds the old input, so it is Arabic only if the
-  // old direction was Masri -> English.
-  outputIsArabic = direction === "ar2en";
   setDirection(direction === "en2ar" ? "ar2en" : "en2ar");
   updateCount();
   setStatus("");

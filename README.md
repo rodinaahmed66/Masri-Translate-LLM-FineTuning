@@ -284,6 +284,10 @@ the checkpoint, so the first `docker compose up --build` needs internet; later
 builds reuse the layer cache. `TINYVOCA_VOICE` selects `arzcs_male` (default)
 or `arzcs_male`.
 
+The speaker button in the UI works in both directions: English output is spoken
+by the same Egyptian voice, so it is intelligible but carries an Egyptian accent
+(Latin words are mapped to Egyptian phonemes).
+
 `TTS_BACKEND=edge` uses Microsoft Edge's Arabic voices instead (online, no API
 key, but an unofficial endpoint with no SLA). `TTS_BACKEND=stub` returns a silent
 WAV for offline tests. Langfuse is optional — leave the keys blank to disable it.
