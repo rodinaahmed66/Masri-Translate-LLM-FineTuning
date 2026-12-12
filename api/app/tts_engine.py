@@ -5,12 +5,13 @@ import logging
 import os
 import sys
 import tempfile
+import time
 import wave
 from dataclasses import dataclass
 from pathlib import Path
 
 from .config import Settings
-from .observability import TTS_CACHE_EVENTS
+from .observability import TTS_CACHE_EVENTS, TTS_RTF, TTS_TTFA
 
 log = logging.getLogger("api")
 
@@ -42,6 +43,8 @@ class Speech:
     data: bytes
     media_type: str
     cached: bool
+    ttfa_s: float | None = None
+    rtf: float | None = None
 
 
 def media_type(settings: Settings) -> str:
@@ -127,17 +130,33 @@ def _silence_wav(seconds: float = 1.0, sr: int = 24000) -> bytes:
     return buf.getvalue()
 
 
-async def _edge_tts(text: str, settings: Settings) -> bytes:
+def _wav_duration_seconds(data: bytes) -> float | None:
+    try:
+        with wave.open(io.BytesIO(data), "rb") as wav_file:
+            frames = wav_file.getnframes()
+            rate = wav_file.getframerate()
+    except (wave.Error, EOFError):
+        return None
+    if rate <= 0:
+        return None
+    return frames / float(rate)
+
+
+async def _edge_tts(text: str, settings: Settings) -> tuple[bytes, float | None]:
     # Imported lazily so the offline backends work without the optional dependency.
     from edge_tts import Communicate
 
+    start = time.perf_counter()
+    ttfa_s = None
     audio = bytearray()
     async for chunk in Communicate(text, settings.TTS_VOICE).stream():
         if chunk["type"] == "audio":
+            if ttfa_s is None:
+                ttfa_s = time.perf_counter() - start
             audio.extend(chunk["data"])
     if not audio:
         raise RuntimeError("edge-tts returned no audio")
-    return bytes(audio)
+    return bytes(audio), ttfa_s
 
 
 def _load_tinyvoca(settings: Settings) -> None:
@@ -202,17 +221,30 @@ def _tinyvoca_wav(text: str, settings: Settings) -> bytes:
     return buf.getvalue()
 
 
-async def _generate(text: str, settings: Settings) -> bytes:
+async def _generate(
+    text: str, settings: Settings
+) -> tuple[bytes, float | None, float | None]:
+    start = time.perf_counter()
     if settings.TTS_BACKEND == "stub":
-        return _silence_wav()
+        audio = _silence_wav()
+        elapsed = time.perf_counter() - start
+        duration = _wav_duration_seconds(audio)
+        rtf = (elapsed / duration) if duration else None
+        return audio, elapsed, rtf
     if settings.TTS_BACKEND == "edge":
         # A stalled connection must not pin the request (and the endpoint) open.
-        return await asyncio.wait_for(
+        audio, ttfa_s = await asyncio.wait_for(
             _edge_tts(text, settings), timeout=EDGE_TIMEOUT_SECONDS
         )
+        # Edge returns MP3; audio duration is not parsed here.
+        return audio, ttfa_s, None
     if settings.TTS_BACKEND == "tinyvoca":
         # CPU-bound: keep the event loop free.
-        return await asyncio.to_thread(_tinyvoca_wav, text, settings)
+        audio = await asyncio.to_thread(_tinyvoca_wav, text, settings)
+        elapsed = time.perf_counter() - start
+        duration = _wav_duration_seconds(audio)
+        rtf = (elapsed / duration) if duration else None
+        return audio, elapsed, rtf
     raise ValueError(f"unknown TTS_BACKEND: {settings.TTS_BACKEND}")
 
 
@@ -228,23 +260,40 @@ async def load_model(settings: Settings) -> None:
         await asyncio.to_thread(_load_tinyvoca, settings)
 
 
+def _record_metrics(settings: Settings, speech: Speech) -> Speech:
+    cache = "hit" if speech.cached else "miss"
+    if speech.ttfa_s is not None:
+        TTS_TTFA.labels(settings.TTS_BACKEND, cache).observe(speech.ttfa_s)
+    if speech.rtf is not None:
+        TTS_RTF.labels(settings.TTS_BACKEND).observe(speech.rtf)
+    return speech
+
+
 async def _render(path: Path, settings: Settings, text: str) -> Speech:
     cached = _read_cached(path, settings)
     if cached is not None:
-        return cached
+        return _record_metrics(settings, cached)
 
     TTS_CACHE_EVENTS.labels(result="miss").inc()
-    audio = await _generate(text, settings)
+    audio, ttfa_s, rtf = await _generate(text, settings)
     _write_atomic(path, audio)
     _prune_cache(path.parent, settings.TTS_CACHE_MAX_FILES)
-    return Speech(audio, media_type(settings), cached=False)
+    return _record_metrics(
+        settings,
+        Speech(audio, media_type(settings), cached=False, ttfa_s=ttfa_s, rtf=rtf),
+    )
 
 
 async def synthesize(settings: Settings, text: str) -> Speech:
+    start = time.perf_counter()
     path = _cache_path(settings, text)
     cached = _read_cached(path, settings)
     if cached is not None:
-        return cached
+        ttfa_s = time.perf_counter() - start
+        return _record_metrics(
+            settings,
+            Speech(cached.data, cached.media_type, cached=True, ttfa_s=ttfa_s),
+        )
 
     if settings.TTS_BACKEND in LOCAL_BACKENDS:
         async with local_lock:

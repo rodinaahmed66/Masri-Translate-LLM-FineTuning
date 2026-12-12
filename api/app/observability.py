@@ -61,6 +61,18 @@ TTS_LATENCY = Histogram(
     ["cache"],
     buckets=LATENCY_BUCKETS,
 )
+TTS_TTFA = Histogram(
+    "tts_time_to_first_audio_seconds",
+    "Time until the TTS backend produced the first audio",
+    ["backend", "cache"],
+    buckets=LATENCY_BUCKETS,
+)
+TTS_RTF = Histogram(
+    "tts_real_time_factor",
+    "TTS synthesis time divided by generated audio duration",
+    ["backend"],
+    buckets=(0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 3, 5),
+)
 TTS_CACHE_EVENTS = Counter(
     "tts_cache_events_total",
     "TTS cache lookups by result",

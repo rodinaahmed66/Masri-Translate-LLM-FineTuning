@@ -394,7 +394,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 35,
+        "y": 49,
         "w": 12,
         "h": 7
       },
@@ -426,7 +426,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 35,
+        "y": 49,
         "w": 12,
         "h": 7
       },
@@ -458,7 +458,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 42,
+        "y": 56,
         "w": 12,
         "h": 7
       },
@@ -482,6 +482,70 @@
           "expr": "histogram_quantile(0.95, sum(rate(llm_tokens_per_second_bucket[5m])) by (le, direction))",
           "legendFormat": "p95 {{direction}}",
           "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "TTS time to first audio (TTFA) p95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(tts_time_to_first_audio_seconds_bucket[5m])) by (le, backend, cache))",
+          "legendFormat": "{{backend}} {{cache}} p95",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "TTS real-time factor (RTF) p95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(tts_real_time_factor_bucket[5m])) by (le, backend))",
+          "legendFormat": "{{backend}} p95",
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
