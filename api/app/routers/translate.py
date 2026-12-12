@@ -7,7 +7,6 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from ..clients import translate as translate_text
 from ..config import Settings, get_settings
-from ..deps import check_len
 from ..observability import (
     LLM_OUTPUT_TOKENS,
     LLM_RESPONSE_LATENCY,
@@ -50,7 +49,6 @@ async def translate(
     request: Request,
     settings: Settings = Depends(get_settings),
 ):
-    check_len(req.text, settings)
     langfuse = get_langfuse(request.app, settings)
     start = time.perf_counter()
 
