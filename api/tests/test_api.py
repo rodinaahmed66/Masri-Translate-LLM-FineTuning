@@ -21,7 +21,6 @@ def make_settings() -> Settings:
         TTS_BACKEND="stub",
         TTS_CACHE_DIR="/tmp/tts_cache",
         TTS_MAX_TEXT_LENGTH=1000,
-        MAX_INPUT_CHARS=50,
         LANGFUSE_PUBLIC_KEY="",
         LANGFUSE_SECRET_KEY="",
         LANGFUSE_BASE_URL="https://cloud.langfuse.com",
@@ -96,13 +95,7 @@ def test_bad_direction(client):
     assert response.status_code == 422
 
 
-def test_too_long(client):
-    response = client.post("/translate", json={"text": "a" * 51})
-    assert response.status_code == 413
-
-
-def test_speak_uses_tts_limit_not_input_limit(client):
-    # MAX_INPUT_CHARS is 50 in the test settings; speech has its own limit.
+def test_speak_uses_tts_limit(client):
     response = client.post("/speak", json={"text": "a" * 60})
     assert response.status_code == 200
 

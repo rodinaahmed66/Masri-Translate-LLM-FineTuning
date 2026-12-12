@@ -23,9 +23,6 @@ class Settings(BaseSettings):
     TTS_MAX_TEXT_LENGTH: int = 1000
     TTS_CACHE_MAX_FILES: int = 256
 
-    # API
-    MAX_INPUT_CHARS: int
-
     # Langfuse
     LANGFUSE_PUBLIC_KEY: str
     LANGFUSE_SECRET_KEY: str
