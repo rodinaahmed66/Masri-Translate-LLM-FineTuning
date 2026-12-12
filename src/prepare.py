@@ -13,12 +13,14 @@ from src.scheme import to_alpaca
 INSTR_EN2AR = INSTRUCTIONS["en2ar"]
 INSTR_AR2EN = INSTRUCTIONS["ar2en"]
 
-settings = get_settings()
-login(token=settings.HF_TOKEN)
-wandb.login(key=settings.WANDB_API_KEY)
-
 
 def main():
+    settings = get_settings()
+    if settings.HF_TOKEN:
+        login(token=settings.HF_TOKEN)
+    if settings.WANDB_API_KEY:
+        wandb.login(key=settings.WANDB_API_KEY)
+
     tokenizer = Tokenizer()
 
     loader = DataLoader(settings.DATA_NAME)
