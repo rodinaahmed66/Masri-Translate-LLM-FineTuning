@@ -61,7 +61,7 @@ Then fill it in:
 ```dotenv
 DATA_NAME="oddadmix/egyptian-arabic-english-translation-50k"
 BASE_MODEL_ID="Qwen/Qwen2.5-1.5B-Instruct"
-TOKENIZER_MAX_LENGTH=1024
+MAX_SEQUENCE_LENGTH=1024
 
 WANDB_API_KEY="your-wandb-key"
 HF_TOKEN="your-huggingface-token"
