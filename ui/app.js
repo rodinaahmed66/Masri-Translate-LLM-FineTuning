@@ -1,170 +1,321 @@
-const input = document.querySelector("#input");
-const output = document.querySelector("#output");
-const count = document.querySelector("#count");
-const status = document.querySelector("#status");
-const translateButton = document.querySelector("#translate");
-const speakButton = document.querySelector("#speak");
-const swapButton = document.querySelector("#swap");
-const directionButtons = document.querySelectorAll(".direction");
-const inputLabel = document.querySelector("#input-label");
-const outputLabel = document.querySelector("#output-label");
+const inputAr = document.querySelector("#input-ar");
+const inputEn = document.querySelector("#input-en");
+const speakBus = document.querySelector("#speak-bus");
+const waveform = document.querySelector("#waveform");
+const notesWrapper = document.querySelector(".notes-wrapper");
+const hint = document.querySelector("#hint");
+const modelStatus = document.querySelector("#model-status");
+const dirToggle = document.querySelector("#dir-toggle");
+const dirFrom = document.querySelector("#dir-from");
+const dirTo = document.querySelector("#dir-to");
+const btnAr = document.querySelector("#btn-ar");
+const btnEn = document.querySelector("#btn-en");
 
-let direction = "en2ar";
+let speaking = false;
+let audio = null;
+let direction = "ar2en"; // "ar2en" (Masri->English) or "en2ar" (English->Masri)
+let translating = false;
 
-const labels = {
-  en2ar: {
-    input: "English",
-    output: "Egyptian Arabic",
-    placeholder: "Type English text...",
-  },
-  ar2en: {
-    input: "Egyptian Arabic",
-    output: "English",
-    placeholder: "Type Egyptian Arabic text...",
-  },
-};
-
-function setStatus(text, isError = false) {
-  status.textContent = text;
-  status.classList.toggle("is-error", isError);
+function setHint(msg, kind = "") {
+  hint.textContent = msg;
+  hint.className = "hint" + (kind ? ` is-${kind}` : "");
 }
 
-function updateSpeakButton() {
-  // The masri voice speaks both Arabic and English, so any output is speakable.
-  speakButton.disabled = !output.value.trim();
+function setModelStatus(text, kind) {
+  modelStatus.textContent = text;
+  modelStatus.className = "model-status " + (kind || "");
 }
 
-function setDirection(next) {
-  direction = next;
-  inputLabel.textContent = labels[next].input;
-  outputLabel.textContent = labels[next].output;
-  input.placeholder = labels[next].placeholder;
-  directionButtons.forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.direction === next);
-  });
-  updateSpeakButton();
+function getOutputInput() {
+  return direction === "ar2en" ? inputEn : inputAr;
 }
 
-function setLoading(isLoading) {
-  translateButton.disabled = isLoading;
-  translateButton.textContent = isLoading ? "Translating..." : "Translate";
+function getSourceInput() {
+  return direction === "ar2en" ? inputAr : inputEn;
 }
 
-function updateCount() {
-  count.textContent = input.value.length;
+function getActiveBadge() {
+  return direction === "ar2en" ? btnAr : btnEn;
 }
+
+function setTranslating(isTranslating) {
+  translating = isTranslating;
+  const active = getActiveBadge();
+  const inactive = direction === "ar2en" ? btnEn : btnAr;
+  active.classList.toggle("is-loading", isTranslating);
+  inactive.classList.remove("is-loading");
+  // Prevent double-submission while keeping direction logic clear.
+  btnAr.disabled = isTranslating ? true : direction !== "ar2en";
+  btnEn.disabled = isTranslating ? true : direction !== "en2ar";
+  dirToggle.disabled = isTranslating;
+  const out = getOutputInput();
+  out.classList.toggle("is-loading", isTranslating);
+}
+
+function applyDirection() {
+  const isAr2En = direction === "ar2en";
+  dirFrom.textContent = isAr2En ? "Masri" : "EN";
+  dirTo.textContent = isAr2En ? "EN" : "Masri";
+  dirToggle.setAttribute("aria-label", isAr2En ? "Switch to English to Masri" : "Switch to Masri to English");
+
+  // input side is editable, output side is readonly
+  inputAr.readOnly = !isAr2En;
+  inputEn.readOnly = isAr2En;
+  inputAr.placeholder = isAr2En ? "اكتب بالعربي..." : "...";
+  inputEn.placeholder = isAr2En ? "..." : "Type English...";
+
+  // visual cue: which badge triggers translate
+  btnAr.classList.toggle("action", isAr2En);
+  btnEn.classList.toggle("action", !isAr2En);
+  btnAr.disabled = !isAr2En;
+  btnEn.disabled = isAr2En;
+  btnAr.classList.remove("is-loading");
+  btnEn.classList.remove("is-loading");
+  inputAr.classList.remove("is-loading");
+  inputEn.classList.remove("is-loading");
+
+  // swap badge + input positions to match direction
+  const topRow = document.querySelector(".pill-ar");
+  const bottomRow = document.querySelector(".pill-en");
+  if (isAr2En) {
+    // star badge on top-left (Arabic input), Words on bottom-right (English output)
+    topRow.classList.remove("swap-badges");
+    bottomRow.classList.remove("swap-badges");
+    btnAr.classList.add("badge-left"); btnAr.classList.remove("badge-right");
+    btnEn.classList.add("badge-right"); btnEn.classList.remove("badge-left");
+    topRow.innerHTML = "";
+    topRow.appendChild(btnAr);
+    topRow.appendChild(inputAr);
+    bottomRow.innerHTML = "";
+    bottomRow.appendChild(inputEn);
+    bottomRow.appendChild(btnEn);
+  } else {
+    // EN->Masri: Words on top-left (English input), star on bottom-right (Arabic output)
+    topRow.classList.add("swap-badges");
+    bottomRow.classList.add("swap-badges");
+    btnEn.classList.remove("badge-right"); btnEn.classList.add("badge-left");
+    btnAr.classList.remove("badge-left"); btnAr.classList.add("badge-right");
+    topRow.innerHTML = "";
+    topRow.appendChild(btnEn);
+    topRow.appendChild(inputEn);
+    bottomRow.innerHTML = "";
+    bottomRow.appendChild(inputAr);
+    bottomRow.appendChild(btnAr);
+  }
+
+  setHint(isAr2En ? "Type Arabic, then press the star to translate." : "Type English, then press Words to translate.");
+}
+
+dirToggle.addEventListener("click", () => {
+  if (translating) return;
+  const arVal = inputAr.value;
+  const enVal = inputEn.value;
+  const wasAr2En = direction === "ar2en";
+  direction = wasAr2En ? "en2ar" : "ar2en";
+
+  // Swap output -> new input when toggling, so the user can translate back/edit.
+  // ar2en: top=Arabic(input), bottom=English(output)
+  // en2ar: top=English(input), bottom=Arabic(output)
+  if (wasAr2En) {
+    // moving to EN->Masri: English output becomes the new English input
+    inputEn.value = enVal.trim() ? enVal : "";
+    inputAr.value = "";
+  } else {
+    // moving to Masri->EN: Arabic output becomes the new Arabic input
+    inputAr.value = arVal.trim() ? arVal : "";
+    inputEn.value = "";
+  }
+  applyDirection();
+});
 
 async function translate() {
-  const text = input.value.trim();
+  if (translating) return;
+  const isAr2En = direction === "ar2en";
+  const source = getSourceInput();
+  const output = getOutputInput();
+  const text = source.value.trim();
   if (!text) {
-    input.focus();
-    setStatus("Enter text to translate.", true);
+    output.value = "";
+    setHint("Type something first.", "error");
+    source.focus();
     return;
   }
 
-  setLoading(true);
-  setStatus("Translating...");
-  output.value = "";
-  updateSpeakButton();
+  const loadingMsg = isAr2En ? "Translating..." : "جاري الترجمة...";
+  output.value = loadingMsg;
+  setTranslating(true);
+  setHint("⏳ Translating... (waiting for model)", "loading");
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 120000);
 
   try {
-    const response = await fetch("/translate", {
+    const res = await fetch("/translate", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ text, direction }),
+      signal: controller.signal,
     });
 
     let data = null;
-    try {
-      data = await response.json();
-    } catch {
-      data = null;
-    }
+    try { data = await res.json(); } catch { data = null; }
 
-    if (!response.ok) {
-      const detail = data && typeof data.detail === "string" ? data.detail : "Translation failed. Please try again.";
+    if (!res.ok) {
+      const detail = data && typeof data.detail === "string" ? data.detail : `HTTP ${res.status}`;
+      if (res.status === 503) {
+        throw new Error("Backend/Model is offline or still loading (HTTP 503).");
+      }
       throw new Error(detail);
     }
 
-    output.value = data.translation || "";
-    updateSpeakButton();
-    const speed = typeof data.tokens_per_second === "number" ? data.tokens_per_second.toFixed(1) : null;
-    const tokens = typeof data.output_tokens === "number" ? data.output_tokens : null;
-    const parts = [`Done in ${Math.round(data.latency_ms)} ms`];
-    if (tokens !== null) {
-      parts.push(`${tokens} tokens`);
-    }
-    if (speed !== null) {
-      parts.push(`${speed} tok/s`);
-    }
-    setStatus(parts.join(" · "));
-  } catch (error) {
+    const out = (data && data.translation) ? String(data.translation) : "";
+    output.value = out;
+    setHint("✅ Translation ready.", "success");
+  } catch (err) {
+    console.error("translate error:", err);
     output.value = "";
-    setStatus(error.message || "Translation failed. Please try again.", true);
+    if (err.name === "AbortError") {
+      setHint("⚠️ Translation timed out. The model may be loading or unreachable.", "error");
+    } else {
+      setHint(`⚠️ ${err.message || "Translation failed."}`, "error");
+    }
   } finally {
-    setLoading(false);
+    clearTimeout(timeout);
+    setTranslating(false);
   }
 }
 
-async function speak() {
-  const text = output.value.trim();
-  if (!text) {
-    return;
-  }
+// The star (btnAr) triggers Masri->EN; Words (btnEn) triggers EN->Masri.
+btnAr.addEventListener("click", (e) => {
+  e.preventDefault();
+  if (direction === "ar2en") translate();
+});
+btnEn.addEventListener("click", (e) => {
+  e.preventDefault();
+  if (direction === "en2ar") translate();
+});
 
-  speakButton.disabled = true;
-  setStatus("Generating voice...");
+// Allow Enter to translate from the active input
+inputAr.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && direction === "ar2en") { e.preventDefault(); translate(); }
+});
+inputEn.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && direction === "en2ar") { e.preventDefault(); translate(); }
+});
+
+/* ---------- Voice / TTS ---------- */
+function setSpeaking(isSpeaking) {
+  speaking = isSpeaking;
+  speakBus.classList.toggle("speaking", isSpeaking);
+  waveform.classList.toggle("active", isSpeaking);
+  notesWrapper.classList.toggle("active", isSpeaking);
+  speakBus.setAttribute("aria-pressed", String(isSpeaking));
+}
+
+function stopAudio() {
+  if (audio) {
+    try { audio.pause(); } catch {}
+    audio = null;
+  }
+  try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch {}
+  setSpeaking(false);
+}
+
+async function speak(text) {
+  if (!text) return;
+  stopAudio();
+  setSpeaking(true);
+  setHint("🔊 Speaking...", "loading");
 
   try {
-    const response = await fetch("/speak", {
+    const res = await fetch("/speak", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ text }),
     });
 
-    if (!response.ok) {
-      throw new Error("Voice generation failed.");
+    if (!res.ok) {
+      let detail = `HTTP ${res.status}`;
+      try { const d = await res.json(); if (d && d.detail) detail = d.detail; } catch {}
+      throw new Error(detail);
     }
 
-    const audioUrl = URL.createObjectURL(await response.blob());
-    const audio = new Audio(audioUrl);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    audio = new Audio(url);
+
     audio.onended = () => {
-      URL.revokeObjectURL(audioUrl);
-      updateSpeakButton();
+      URL.revokeObjectURL(url);
+      stopAudio();
+      setHint("Ready.");
     };
+    audio.onerror = () => {
+      URL.revokeObjectURL(url);
+      stopAudio();
+      setHint("⚠️ Voice playback failed.", "error");
+    };
+
     await audio.play();
-    setStatus("");
-  } catch (error) {
-    setStatus(error.message, true);
-    updateSpeakButton();
+  } catch (err) {
+    console.error("tts error:", err);
+    try {
+      setSpeaking(true);
+      const u = new SpeechSynthesisUtterance(text);
+      // Speak output in the right language
+      u.lang = direction === "ar2en" ? "en-US" : "ar-EG";
+      u.onend = () => { setSpeaking(false); setHint("Ready."); };
+      u.onerror = () => { setSpeaking(false); setHint("⚠️ Voice unavailable.", "error"); };
+      speechSynthesis.speak(u);
+    } catch (e) {
+      setSpeaking(false);
+      setHint("⚠️ Voice unavailable.", "error");
+    }
   }
 }
 
-translateButton.addEventListener("click", translate);
-speakButton.addEventListener("click", speak);
-swapButton.addEventListener("click", () => {
-  const previous = input.value;
-  input.value = output.value;
-  output.value = previous;
-  setDirection(direction === "en2ar" ? "ar2en" : "en2ar");
-  updateCount();
-  setStatus("");
-});
-
-directionButtons.forEach((button) => {
-  button.addEventListener("click", () => {
-    setDirection(button.dataset.direction);
-    setStatus("");
-  });
-});
-
-input.addEventListener("input", updateCount);
-input.addEventListener("keydown", (event) => {
-  if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-    translate();
+speakBus.addEventListener("click", () => {
+  if (speaking) {
+    stopAudio();
+    setHint("Ready.");
+  } else {
+    // speak the output (the non-editable side)
+    const text = (direction === "ar2en" ? inputEn.value : inputAr.value).trim();
+    if (!text || text === "Translating..." || text === "جاري الترجمة...") {
+      setHint("Nothing to speak yet.", "error");
+      return;
+    }
+    speak(text);
   }
 });
 
-updateCount();
-setDirection(direction);
-setStatus("Ready to translate.");
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopAudio();
+});
+
+async function checkHealth() {
+  setModelStatus("🟡 Checking model...", "is-loading");
+  try {
+    const res = await fetch("/health", { cache: "no-store" });
+    let data = null;
+    try { data = await res.json(); } catch { data = null; }
+    if (res.ok && data && data.status === "ok") {
+      setModelStatus("🟢 Model Ready", "is-ready");
+      return;
+    }
+    const llm = data && data.llm ? data.llm : "offline";
+    if (res.status === 503) {
+      setModelStatus("🟡 Model Loading / Offline", "is-loading");
+      setHint("⚠️ Model is not ready yet (health check failed). You can still try, but it may fail.", "error");
+    } else {
+      setModelStatus("🔴 Model Offline", "is-offline");
+      setHint(`⚠️ Health check failed (${llm}).`, "error");
+    }
+  } catch (err) {
+    console.error("health check error:", err);
+    setModelStatus("🔴 Model Offline", "is-offline");
+    setHint("⚠️ Could not reach API health endpoint.", "error");
+  }
+}
+
+applyDirection();
+checkHealth();
