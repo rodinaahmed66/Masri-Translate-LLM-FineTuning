@@ -20,7 +20,7 @@ class Tokenizer(Base):
         if truncation:
             kwargs.update(
                 truncation=True,
-                max_length=self.setting.TOKENIZER_MAX_LENGTH,
+                max_length=self.setting.MAX_SEQUENCE_LENGTH,
             )
         return self.tokenizer(formatted_text, **kwargs)
 

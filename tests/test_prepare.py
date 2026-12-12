@@ -40,7 +40,7 @@ def test_valid_pair_survives_invalid_duplicate(tmp_path, monkeypatch):
         "get_settings",
         lambda: SimpleNamespace(
             DATA_NAME="x",
-            TOKENIZER_MAX_LENGTH=1024,
+            MAX_SEQUENCE_LENGTH=1024,
             VAL_SIZE=0.5,
             TEST_SIZE=0.5,
             HF_TOKEN="x",

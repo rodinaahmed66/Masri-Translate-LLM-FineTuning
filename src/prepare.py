@@ -36,7 +36,7 @@ def main():
                 {"role": "assistant", "content": row["Arabic"]},
             ]
         )
-        <= settings.TOKENIZER_MAX_LENGTH
+        <= settings.MAX_SEQUENCE_LENGTH
     )
 
     train_test = loader.split(data, settings.TEST_SIZE)

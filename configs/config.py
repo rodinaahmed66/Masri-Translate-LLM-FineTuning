@@ -9,7 +9,7 @@ class Settings(BaseSettings):
 
     DATA_NAME: str
     BASE_MODEL_ID: str
-    TOKENIZER_MAX_LENGTH: int
+    MAX_SEQUENCE_LENGTH: int
     WANDB_API_KEY: str
     PROJECT_NAME: str
     HF_TOKEN: str

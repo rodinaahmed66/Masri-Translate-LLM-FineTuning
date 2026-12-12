@@ -9,7 +9,7 @@ def _write_env(tmp_path, extra=""):
     path.write_text(
         "DATA_NAME=x\n"
         "BASE_MODEL_ID=x\n"
-        "TOKENIZER_MAX_LENGTH=512\n"
+        "MAX_SEQUENCE_LENGTH=512\n"
         "WANDB_API_KEY=x\n"
         "PROJECT_NAME=x\n"
         "HF_TOKEN=x\n"

@@ -6,7 +6,7 @@ def env(monkeypatch):
     for k, v in {
         "DATA_NAME": "x",
         "BASE_MODEL_ID": "x",
-        "TOKENIZER_MAX_LENGTH": "512",
+        "MAX_SEQUENCE_LENGTH": "512",
         "WANDB_API_KEY": "x",
         "PROJECT_NAME": "x",
         "HF_TOKEN": "x",
