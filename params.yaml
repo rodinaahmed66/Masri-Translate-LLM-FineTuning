@@ -1,3 +1,3 @@
 exp: exp10
-hub_model_id: your-hf-username/qwen2.5-1.5b-masri-translation
-merged_hub_model_id: your-hf-username/qwen2.5-1.5b-masri-translation
+hub_model_id: enter your lora model path from hf
+merged_hub_model_id: enter your merged model path from hf
