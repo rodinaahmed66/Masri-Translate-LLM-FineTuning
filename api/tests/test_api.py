@@ -57,8 +57,25 @@ def client(monkeypatch):
     app.dependency_overrides.clear()
 
 
-def test_health(client):
-    assert client.get("/health").json() == {"status": "ok"}
+def test_health(client, monkeypatch):
+    async def fake_get(url, timeout=5.0):
+        request = httpx.Request("GET", url)
+        return httpx.Response(200, json={"status": "ok"}, request=request)
+
+    monkeypatch.setattr(client.app.state.http, "get", fake_get)
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "llm": "reachable"}
+
+
+def test_health_llm_unreachable(client, monkeypatch):
+    async def fake_get(url, timeout=5.0):
+        raise httpx.ConnectError("down", request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(client.app.state.http, "get", fake_get)
+    response = client.get("/health")
+    assert response.status_code == 503
+    assert response.json() == {"status": "degraded", "llm": "unreachable"}
 
 
 def test_metrics(client):
@@ -205,9 +222,7 @@ def test_tinyvoca_generate_returns_wav(tmp_path, monkeypatch):
             "TTS_CACHE_DIR": str(tmp_path),
         }
     )
-    monkeypatch.setattr(
-        tts_engine, "_tinyvoca_wav", lambda text, settings: b"RIFFtiny"
-    )
+    monkeypatch.setattr(tts_engine, "_tinyvoca_wav", lambda text, settings: b"RIFFtiny")
 
     speech = asyncio.run(tts_engine.synthesize(settings, "ازيك يا صاحبي"))
 
