@@ -3,66 +3,146 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Masri Translate</title>
-    <link rel="stylesheet" href="/styles.css" />
+    <title>Masri Translation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css?v=4" />
   </head>
   <body>
-    <main class="card">
-      <header class="header">
-        <p class="eyebrow">Live Demo</p>
-        <h1>Masri Translate</h1>
-        <p class="subhead">English <span aria-hidden="true">↔</span> Egyptian Arabic</p>
-      </header>
+    <div class="stage">
+      <h1 class="title">Masri Translation</h1>
 
-      <div class="toolbar" role="group" aria-label="Translation direction">
-        <button class="direction is-active" data-direction="en2ar" type="button">
-          English → Masri
-        </button>
-        <button class="swap" id="swap" type="button" aria-label="Swap direction" title="Swap direction">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 7l-4 4 4 4" />
-            <path d="M4 11h10" />
-            <path d="M16 7l4 4-4 4" />
-            <path d="M20 11H10" />
+      <!-- Top pill bar: Arabic side -->
+      <div class="pill-row pill-ar">
+        <button id="btn-ar" class="starburst badge-left" type="button" aria-label="Translate Arabic to English" title="Translate Arabic to English">
+          <svg class="starburst-svg" viewBox="0 0 220 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <polygon points="110,2 132,18 168,10 160,38 198,45 168,58 182,86 140,74 110,88 80,74 38,86 52,58 22,45 60,38 52,10 88,18" fill="#FFD43B" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="110,12 128,24 154,18 148,40 176,45 148,56 158,76 134,68 110,78 86,68 62,76 72,56 44,45 72,40 66,18 92,24" fill="#FF8A3D" opacity="0.35"/>
           </svg>
+          <span class="starburst-text">اكتب يا ريس...</span>
         </button>
-        <button class="direction" data-direction="ar2en" type="button">
-          Masri → English
+        <input id="input-ar" type="text" placeholder="..." dir="rtl" spellcheck="false" />
+      </div>
+
+      <!-- Bottom pill bar: English side -->
+      <div class="pill-row pill-en">
+        <input id="input-en" type="text" placeholder="..." dir="ltr" spellcheck="false" readonly />
+        <button id="btn-en" class="starburst badge-right" type="button" aria-label="Translate English to Masri" title="Translate English to Masri">
+          <svg class="starburst-svg" viewBox="0 0 170 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <polygon points="85,2 104,18 134,10 128,38 158,45 132,58 144,86 110,74 85,88 60,74 26,86 40,58 12,45 42,38 36,10 66,18" fill="#FFD43B" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="85,12 100,24 122,18 118,40 140,45 118,56 126,76 106,68 85,78 64,68 44,76 54,56 30,45 52,40 48,18 70,24" fill="#FF8A3D" opacity="0.35"/>
+          </svg>
+          <span class="starburst-text">Words</span>
         </button>
       </div>
 
-      <section class="panes">
-        <div class="pane">
-          <label for="input" id="input-label">English</label>
-          <textarea id="input" maxlength="1000" placeholder="Type English text..."></textarea>
-          <div class="counter"><span id="count">0</span>/1000</div>
-        </div>
+      <!-- Voice bus + sound deck -->
+      <div class="audio-deck" role="group" aria-label="Voice controls">
+        <!-- Bus button (no box container) -->
+        <button id="speak-bus" class="bus-btn" type="button" aria-label="Speak translation">
+          <svg class="bus" viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <ellipse cx="80" cy="108" rx="62" ry="8" fill="#000" opacity="0.15"/>
+            <path d="M18 38 Q18 22 38 20 L122 20 Q142 22 142 38 L146 44 L146 78 L118 84 Q104 92 92 86 L68 82 Q56 92 42 84 L18 78 L14 44 Z" fill="#FFD43B" stroke="#000" stroke-width="5" stroke-linejoin="round"/>
+            <path d="M20 54 Q20 46 38 44 L122 44 Q140 46 140 54 L144 58 L144 76 L118 82 Q104 90 92 84 L68 80 Q56 90 42 82 L20 76 Z" fill="#5BA4D9" stroke="#000" stroke-width="3.5" stroke-linejoin="round"/>
+            <rect x="24" y="54" width="28" height="20" rx="5" fill="#DFF3FF" stroke="#000" stroke-width="3"/>
+            <rect x="60" y="54" width="22" height="20" rx="5" fill="#DFF3FF" stroke="#000" stroke-width="3"/>
+            <rect x="90" y="54" width="28" height="20" rx="5" fill="#DFF3FF" stroke="#000" stroke-width="3"/>
+            <path d="M28 58 L40 58 L34 70 L28 70 Z" fill="#fff" opacity="0.7"/>
+            <path d="M94 58 L106 58 L100 70 L94 70 Z" fill="#fff" opacity="0.7"/>
+            <path d="M24 30 Q80 14 136 30 L136 38 Q80 24 24 38 Z" fill="#FFD43B" stroke="#000" stroke-width="4"/>
+            <rect x="34" y="48" width="26" height="14" rx="7" fill="#1a1a2e" stroke="#000" stroke-width="3"/>
+            <rect x="96" y="48" width="26" height="14" rx="7" fill="#1a1a2e" stroke="#000" stroke-width="3"/>
+            <rect x="60" y="52" width="36" height="4" rx="2" fill="#000"/>
+            <rect x="20" y="52" width="14" height="4" rx="2" fill="#000"/>
+            <rect x="122" y="52" width="14" height="4" rx="2" fill="#000"/>
+            <path d="M72 72 Q80 80 88 72" fill="none" stroke="#E91E63" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="38" cy="72" r="3" fill="#FFB7C5"/>
+            <circle cx="118" cy="72" r="3" fill="#FFB7C5"/>
+            <circle cx="22" cy="70" r="5" fill="#FFF6A9" stroke="#000" stroke-width="2.5"/>
+            <circle cx="138" cy="70" r="5" fill="#FFF6A9" stroke="#000" stroke-width="2.5"/>
+            <circle cx="42" cy="90" r="10" fill="#2b2b2b" stroke="#000" stroke-width="4"/>
+            <circle cx="118" cy="90" r="10" fill="#2b2b2b" stroke="#000" stroke-width="4"/>
+            <circle cx="42" cy="90" r="4" fill="#FFD43B"/>
+            <circle cx="118" cy="90" r="4" fill="#FFD43B"/>
+            <path d="M14 56 L6 52 L6 64 L14 60 Z" fill="#FFD43B" stroke="#000" stroke-width="2.5"/>
+            <path d="M146 56 L154 52 L154 64 L146 60 Z" fill="#FFD43B" stroke="#000" stroke-width="2.5"/>
+          </svg>
+        </button>
 
-        <div class="pane">
-          <label for="output" id="output-label">Egyptian Arabic</label>
-          <div class="output-wrap">
-            <textarea id="output" readonly placeholder="Translation appears here..."></textarea>
-            <button
-              id="speak"
-              class="icon-btn"
-              type="button"
-              aria-label="Speak translation"
-              title="Speak translation"
-              disabled
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 9v6h4l5 4V5L8 9H4z" />
-                <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" />
-              </svg>
-            </button>
+        <div class="sound-cluster">
+          <div class="megaphones" aria-hidden="true">
+            <svg class="megaphone megaphone-top" viewBox="0 0 64 52" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10 18 L34 8 L38 14 L14 24 Z" fill="#FF5A5A" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M14 24 L38 14 L42 22 L18 32 Z" fill="#FFD43B" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M18 32 L42 22 L38 30 L14 40 Z" fill="#FF8A3D" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M8 18 L18 16 L22 40 L12 42 Z" fill="#5BA4D9" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M42 16 L54 10 M44 22 L58 22 M42 28 L54 34" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+            <svg class="megaphone megaphone-bottom" viewBox="0 0 64 52" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10 18 L34 8 L38 14 L14 24 Z" fill="#FF5A5A" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M14 24 L38 14 L42 22 L18 32 Z" fill="#FFD43B" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M18 32 L42 22 L38 30 L14 40 Z" fill="#FF8A3D" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M8 18 L18 16 L22 40 L12 42 Z" fill="#5BA4D9" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M42 16 L54 10 M44 22 L58 22 M42 28 L54 34" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
           </div>
-          <div class="status" id="status" role="status" aria-live="polite">Ready to translate.</div>
+
+          <div class="waveform" id="waveform" aria-hidden="true">
+            <span class="bar" style="--h:20px"></span>
+            <span class="bar" style="--h:28px"></span>
+            <span class="bar" style="--h:36px"></span>
+            <span class="bar" style="--h:44px"></span>
+            <span class="bar" style="--h:52px"></span>
+            <span class="bar" style="--h:60px"></span>
+            <span class="bar" style="--h:68px"></span>
+            <span class="bar" style="--h:75px"></span>
+            <span class="bar" style="--h:68px"></span>
+            <span class="bar" style="--h:60px"></span>
+            <span class="bar" style="--h:52px"></span>
+            <span class="bar" style="--h:44px"></span>
+            <span class="bar" style="--h:36px"></span>
+            <span class="bar" style="--h:28px"></span>
+            <span class="bar" style="--h:20px"></span>
+          </div>
+
+          <div class="notes-wrapper" aria-hidden="true">
+            <svg class="note note-blue" viewBox="0 0 36 52" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="12" cy="40" rx="10" ry="7" fill="#5BA4D9" stroke="#000" stroke-width="3"/>
+              <line x1="22" y1="40" x2="22" y2="10" stroke="#000" stroke-width="3.5"/>
+              <path d="M22 10 Q34 14 30 24" fill="none" stroke="#000" stroke-width="3.5"/>
+            </svg>
+            <svg class="note note-yellow" viewBox="0 0 36 52" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="12" cy="40" rx="10" ry="7" fill="#FFD43B" stroke="#000" stroke-width="3"/>
+              <line x1="22" y1="40" x2="22" y2="10" stroke="#000" stroke-width="3.5"/>
+              <path d="M22 10 Q34 14 30 24" fill="none" stroke="#000" stroke-width="3.5"/>
+            </svg>
+            <svg class="note note-red" viewBox="0 0 40 52" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="10" cy="40" rx="9" ry="7" fill="#FF5A5A" stroke="#000" stroke-width="3"/>
+              <ellipse cx="30" cy="36" rx="9" ry="7" fill="#FF5A5A" stroke="#000" stroke-width="3"/>
+              <line x1="19" y1="40" x2="19" y2="10" stroke="#000" stroke-width="3"/>
+              <line x1="39" y1="36" x2="39" y2="6" stroke="#000" stroke-width="3"/>
+              <line x1="19" y1="10" x2="39" y2="6" stroke="#000" stroke-width="4"/>
+            </svg>
+          </div>
         </div>
-      </section>
+      </div>
 
-      <button id="translate" class="translate-btn" type="button">Translate</button>
-    </main>
+      <!-- Direction toggle -->
+      <button id="dir-toggle" class="dir-toggle" type="button" aria-label="Switch translation direction" title="Switch direction">
+        <span id="dir-from" class="dir-label">Masri</span>
+        <svg class="dir-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span id="dir-to" class="dir-label">EN</span>
+      </button>
 
-    <script src="/app.js"></script>
+      <div class="status-row" aria-live="polite">
+        <span id="model-status" class="model-status is-checking">🟡 Checking model...</span>
+        <p class="hint" id="hint">Ready.</p>
+      </div>
+    </div>
+
+    <script src="/app.js?v=4"></script>
   </body>
 </html>
