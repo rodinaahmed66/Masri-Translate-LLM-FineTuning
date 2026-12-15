@@ -234,5 +234,9 @@ wandb/
 # Local OpenCode
 .opencode/
 
+# Locally installed agent skills
+.agents/
+skills-lock.json
+
 # Local draft
 all/
