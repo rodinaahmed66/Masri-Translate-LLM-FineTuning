@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run vLLM directly (local or Kaggle), without Docker.
+# Run vLLM directly on a GPU machine (without Docker).
 set -euo pipefail
 MODEL="${1:-your-hf-username/qwen2.5-1.5b-masri-translation}"
 vllm serve "$MODEL" \
