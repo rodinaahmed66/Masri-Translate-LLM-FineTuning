@@ -16,6 +16,12 @@ let audio = null;
 let direction = "ar2en"; // "ar2en" (Masri->English) or "en2ar" (English->Masri)
 let translating = false;
 
+function autoGrow(el) {
+  if (!el) return;
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight}px`;
+}
+
 function setHint(msg, kind = "") {
   hint.textContent = msg;
   hint.className = "hint" + (kind ? ` is-${kind}` : "");
@@ -24,6 +30,10 @@ function setHint(msg, kind = "") {
 function setModelStatus(text, kind) {
   modelStatus.textContent = text;
   modelStatus.className = "model-status " + (kind || "");
+}
+
+function syncBoxHeight(el) {
+  autoGrow(el);
 }
 
 function getOutputInput() {
@@ -103,6 +113,8 @@ function applyDirection() {
     bottomRow.appendChild(btnAr);
   }
 
+  syncBoxHeight(inputAr);
+  syncBoxHeight(inputEn);
   setHint(isAr2En ? "Type Arabic, then press the star to translate." : "Type English, then press Words to translate.");
 }
 
@@ -126,6 +138,8 @@ dirToggle.addEventListener("click", () => {
     inputEn.value = "";
   }
   applyDirection();
+  syncBoxHeight(inputAr);
+  syncBoxHeight(inputEn);
 });
 
 async function translate() {
@@ -136,6 +150,7 @@ async function translate() {
   const text = source.value.trim();
   if (!text) {
     output.value = "";
+    syncBoxHeight(output);
     setHint("Type something first.", "error");
     source.focus();
     return;
@@ -143,6 +158,7 @@ async function translate() {
 
   const loadingMsg = isAr2En ? "Translating..." : "جاري الترجمة...";
   output.value = loadingMsg;
+  syncBoxHeight(output);
   setTranslating(true);
   setHint("⏳ Translating... (waiting for model)", "loading");
 
@@ -170,10 +186,12 @@ async function translate() {
 
     const out = (data && data.translation) ? String(data.translation) : "";
     output.value = out;
+    syncBoxHeight(output);
     setHint("✅ Translation ready.", "success");
   } catch (err) {
     console.error("translate error:", err);
     output.value = "";
+    syncBoxHeight(output);
     if (err.name === "AbortError") {
       setHint("⚠️ Translation timed out. The model may be loading or unreachable.", "error");
     } else {
@@ -195,13 +213,22 @@ btnEn.addEventListener("click", (e) => {
   if (direction === "en2ar") translate();
 });
 
-// Allow Enter to translate from the active input
+// Allow Enter to translate from the active input (Shift+Enter inserts a newline)
 inputAr.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && direction === "ar2en") { e.preventDefault(); translate(); }
+  if (e.key === "Enter" && !e.shiftKey && direction === "ar2en") { e.preventDefault(); translate(); }
 });
 inputEn.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && direction === "en2ar") { e.preventDefault(); translate(); }
+  if (e.key === "Enter" && !e.shiftKey && direction === "en2ar") { e.preventDefault(); translate(); }
 });
+
+function bindAutoGrow(el) {
+  const handler = () => autoGrow(el);
+  el.addEventListener("input", handler);
+  el.addEventListener("change", handler);
+}
+
+bindAutoGrow(inputAr);
+bindAutoGrow(inputEn);
 
 /* ---------- Voice / TTS ---------- */
 function setSpeaking(isSpeaking) {
@@ -317,5 +344,12 @@ async function checkHealth() {
   }
 }
 
+window.addEventListener("resize", () => {
+  syncBoxHeight(inputAr);
+  syncBoxHeight(inputEn);
+});
+
 applyDirection();
+syncBoxHeight(inputAr);
+syncBoxHeight(inputEn);
 checkHealth();

@@ -48,16 +48,17 @@ html, body {
   position: relative;
   width: min(860px, 100%);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   overflow: visible;
   border: 5px solid #000;
-  border-radius: 9999px;
+  border-radius: 32px;
   background: #fff;
   box-shadow: inset 0 0 14px rgba(135, 206, 250, 0.75);
   min-height: 84px;
+  height: auto;
 }
 
-.pill-row input {
+.pill-row .text-box {
   width: 100%;
   border: none;
   outline: none;
@@ -66,21 +67,28 @@ html, body {
   font-size: clamp(1.1rem, 2.5vw, 1.7rem);
   font-weight: 500;
   color: #222;
-  padding: 20px 32px;
+  line-height: 1.4;
+  padding: 22px 32px;
   min-height: 74px;
+  height: auto;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
-.pill-row input::placeholder {
+.pill-row .text-box::placeholder {
   color: #b8b8b8;
 }
 
-.pill-ar input {
+.pill-ar .text-box {
   text-align: right;
   padding-left: 210px;
   padding-right: 36px;
 }
 
-.pill-en input {
+.pill-en .text-box {
   text-align: left;
   padding-right: 170px;
   padding-left: 36px;
@@ -169,8 +177,8 @@ html, body {
 .dir-label { line-height: 1; }
 
 /* when EN->Masri, swap which row styling matches the moved badges/inputs */
-.pill-ar.swap-badges input { text-align: left; padding-left: 170px; padding-right: 36px; }
-.pill-en.swap-badges input { text-align: right; padding-right: 210px; padding-left: 36px; }
+.pill-ar.swap-badges .text-box { text-align: left; padding-left: 170px; padding-right: 36px; }
+.pill-en.swap-badges .text-box { text-align: right; padding-right: 210px; padding-left: 36px; }
 
 .badge-left {
   left: -28px;
