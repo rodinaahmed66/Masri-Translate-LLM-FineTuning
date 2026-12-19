@@ -352,4 +352,10 @@ window.addEventListener("resize", () => {
 applyDirection();
 syncBoxHeight(inputAr);
 syncBoxHeight(inputEn);
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => {
+    syncBoxHeight(inputAr);
+    syncBoxHeight(inputEn);
+  });
+}
 checkHealth();

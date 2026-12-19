@@ -452,7 +452,7 @@ html, body {
 }
 
 /* output loading text */
-input.is-loading {
+.text-box.is-loading {
   color: #888;
   font-style: italic;
 }
@@ -474,29 +474,32 @@ input.is-loading {
     border-width: 4px;
   }
 
-  .pill-row input {
+  .pill-row .text-box {
     font-size: 1.05rem;
     padding: 16px 20px;
     min-height: 62px;
   }
 
-  .pill-ar input {
+  .pill-ar .text-box {
     padding-left: 150px;
     padding-right: 22px;
   }
 
-  .pill-en input {
+  .pill-en .text-box {
     padding-right: 125px;
     padding-left: 22px;
   }
 
   .badge-left { left: -16px; }
-  .badge-left .starburst-svg { width: 160px; height: 74px; }
-  .badge-left .starburst-text { font-size: 1.05rem; }
+  #btn-ar .starburst-svg { width: 160px; height: 74px; }
+  #btn-ar .starburst-text { font-size: 1.05rem; }
 
   .badge-right { right: -16px; }
-  .badge-right .starburst-svg { width: 130px; height: 74px; }
-  .badge-right .starburst-text { font-size: 1.3rem; }
+  #btn-en .starburst-svg { width: 130px; height: 74px; }
+  #btn-en .starburst-text { font-size: 1.3rem; }
+
+  .pill-ar.swap-badges .text-box { padding-left: 125px; padding-right: 22px; }
+  .pill-en.swap-badges .text-box { padding-right: 150px; padding-left: 22px; }
 
   .audio-deck {
     gap: 24px;
@@ -539,14 +542,14 @@ input.is-loading {
 }
 
 @media (max-width: 420px) {
-  .pill-ar input { padding-left: 130px; }
-  .pill-en input { padding-right: 110px; }
+  .pill-ar .text-box { padding-left: 130px; }
+  .pill-en .text-box { padding-right: 110px; }
   #btn-ar .starburst-svg { width: 140px; height: 68px; }
   #btn-ar .starburst-text { font-size: 0.95rem; }
   #btn-en .starburst-svg { width: 115px; height: 68px; }
   #btn-en .starburst-text { font-size: 1.15rem; }
-  .pill-ar.swap-badges input { padding-left: 110px; padding-right: 20px; }
-  .pill-en.swap-badges input { padding-right: 130px; padding-left: 20px; }
+  .pill-ar.swap-badges .text-box { padding-left: 110px; padding-right: 20px; }
+  .pill-en.swap-badges .text-box { padding-right: 130px; padding-left: 20px; }
   .waveform { min-width: 150px; gap: 4px; }
   .waveform .bar { width: 6px; flex-basis: 6px; }
 }
