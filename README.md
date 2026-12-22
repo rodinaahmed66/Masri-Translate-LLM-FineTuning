@@ -306,7 +306,7 @@ Open:
   - `grafana`: dashboards
   - `alertmanager`: alert routing
   - `alert-sink`: local webhook receiver (dev default)
-  - `locust`: optional load generator (`--profile load`)
+  - `locust`: load generator (web UI)
 - **Monitoring** (`monitoring/`)
   - Tracks request volume, errors, latency, TTFT, token timing/speed, and TTS performance.
   - Includes alert rules for API down, 5xx rate, high latency, TTFT spikes, token gaps, and upstream errors.
@@ -343,8 +343,8 @@ locust -f loadtest/locustfile.py --host http://localhost:8000 \
 ```
 
 ```bash
-# Optional: include Locust in Docker
-docker compose -f docker/docker-compose.yml --profile load up --build
+# Locust is included in Docker Compose (web UI)
+# Open http://localhost:8089
 ```
 
 ## DVC Pipeline (Optional End-to-End)
