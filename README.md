@@ -21,7 +21,7 @@ Masri Translate is an end-to-end LLM project that covers the full lifecycle of a
 | **Hardware** | **2x T4 GPUs** (training and vLLM serving) |
 | **Evaluation** | 3,000 evaluated samples per direction from 4,876 held-out test samples (BLEU / chrF++) |
 | **Serving** | vLLM (OpenAI-compatible) + FastAPI + static UI |
-| **TTS** | TinyVoca (offline Egyptian Arabic; `.env.example`/Docker default), Edge TTS, or stub |
+| **TTS** | TinyVoca offline Egyptian Arabic neural voice (`arzcs_male`) |
 | **Observability** | Prometheus, Grafana, Alertmanager |
 | **Load testing** | Locust (`/translate`, `/speak`) |
 
@@ -290,8 +290,8 @@ bash serving/run_vllm.sh saves/qwen2.5-1.5b-masri-translation
 # 3) Configure the API
 cp api/.env.example api/.env
 # For local (non-Docker) runs, api/.env.example has TINYVOCA_MODEL_DIR=/app/tts-model,
-# which is a Docker path. Either set TTS_BACKEND=stub (or edge) for local testing,
-# or download TinyVoca locally and point TINYVOCA_MODEL_DIR to that directory.
+# which is a Docker path. Download TinyVoca locally and point TINYVOCA_MODEL_DIR to
+# that directory, or set TTS_BACKEND=stub for a silent-audio smoke test.
 # Set at minimum:
 # LLM_URL=http://localhost:8080/v1/chat/completions
 # LLM_MODEL=masri
@@ -316,7 +316,7 @@ Open:
 | `/` | GET | Web UI |
 | `/health` | GET | Checks LLM backend reachability |
 | `/translate` | POST | Translates text (`en2ar` / `ar2en`), returns text + latency/token stats |
-| `/speak` | POST | Synthesizes Egyptian Arabic speech (WAV for TinyVoca/stub, MP3 for Edge) |
+| `/speak` | POST | Synthesizes Egyptian Arabic speech with TinyVoca (`audio/wav`) |
 | `/metrics` | GET | Prometheus metrics |
 
 ## Phase 4 — Production Run (All Services)
@@ -402,8 +402,8 @@ Copy `.env.example` and keep every key — all of the fields below are required 
 
 - `LLM_URL`, `LLM_MODEL` (OpenAI-compatible vLLM endpoint)
 - `LLM_TIMEOUT`, `MAX_NEW_TOKENS`, `REPETITION_PENALTY`
-- `TTS_BACKEND` (`tinyvoca` / `edge` / `stub`), `TTS_VOICE`, `TTS_CACHE_DIR`, `TTS_MAX_TEXT_LENGTH`, `TTS_CACHE_MAX_FILES`
-- `TINYVOCA_MODEL_DIR` (Docker image path is `/app/tts-model`; set a local path when running outside Docker), `TINYVOCA_VOICE`, `TINYVOCA_THREADS`
+- `TTS_BACKEND` (`tinyvoca`; `stub` for silent smoke tests), `TINYVOCA_VOICE` (`arzcs_male` default), `TTS_CACHE_DIR`, `TTS_MAX_TEXT_LENGTH`, `TTS_CACHE_MAX_FILES`
+- `TINYVOCA_MODEL_DIR` (Docker image path is `/app/tts-model`; set a local path when running outside Docker), `TINYVOCA_THREADS`
 - `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`
 
 ## Development
@@ -422,10 +422,10 @@ ruff format --check .
 CI runs Ruff and pytest on pushes and pull requests to `main`/`master`.
 
 > [!TIP]
-> If you use the TinyVoca backend outside Docker, install the optional extra (`pip install -e ".[serve,tinyvoca]"`) and point `TINYVOCA_MODEL_DIR` at a local TinyVoca directory containing the checkpoint, phonemizer data, and espeak build (or use `TTS_BACKEND=edge` / `TTS_BACKEND=stub` for local testing).
+> If you use the TinyVoca backend outside Docker, install the optional extra (`pip install -e ".[serve,tinyvoca]"`) and point `TINYVOCA_MODEL_DIR` at a local TinyVoca directory containing the checkpoint, phonemizer data, and espeak build (or use `TTS_BACKEND=stub` for a silent smoke test).
 
 ## Notes
 
 - The API expects an OpenAI-compatible LLM endpoint (`/v1/chat/completions`).
 - For evaluation, base model + LoRA adapter is sufficient; merging is only needed for a standalone deployed model.
-- The provided `.env.example` and Docker stack default TTS to **TinyVoca** for offline Egyptian Arabic speech. Use `TTS_BACKEND=edge` for Microsoft Edge TTS or `TTS_BACKEND=stub` for silent audio; the code fallback if `TTS_BACKEND` is unset is `stub`.
+- The project uses the **TinyVoca** neural model (`arzcs_male`) for offline Egyptian Arabic speech, configured via `TTS_BACKEND=tinyvoca` in `.env.example` and Docker. If `TTS_BACKEND` is unset, the code default is `stub` (silent audio for testing).
