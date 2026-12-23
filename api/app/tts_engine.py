@@ -16,19 +16,16 @@ from .observability import TTS_CACHE_EVENTS, TTS_RTF, TTS_TTFA
 log = logging.getLogger("api")
 
 # Backends that are implemented and safe to select at startup.
-SUPPORTED_BACKENDS = frozenset({"stub", "edge", "tinyvoca"})
+SUPPORTED_BACKENDS = frozenset({"stub", "tinyvoca"})
 
-# Local model backends share one CPU/GPU, so they run one at a time. Network
-# backends are bounded by their own timeout instead of a global lock.
+# Local model backends share one CPU/GPU, so they run one at a time.
 LOCAL_BACKENDS = frozenset({"tinyvoca"})
 
-EDGE_TIMEOUT_SECONDS = 15.0
 MAX_CACHE_FILES = 256
 
-AUDIO_EXT = {"stub": ".wav", "edge": ".mp3", "tinyvoca": ".wav"}
+AUDIO_EXT = {"stub": ".wav", "tinyvoca": ".wav"}
 AUDIO_MEDIA_TYPE = {
     "stub": "audio/wav",
-    "edge": "audio/mpeg",
     "tinyvoca": "audio/wav",
 }
 
@@ -54,7 +51,7 @@ def media_type(settings: Settings) -> str:
 def voice_for(settings: Settings) -> str:
     if settings.TTS_BACKEND == "tinyvoca":
         return settings.TINYVOCA_VOICE
-    return settings.TTS_VOICE
+    return ""
 
 
 def _normalize_text(text: str) -> str:
@@ -142,23 +139,6 @@ def _wav_duration_seconds(data: bytes) -> float | None:
     return frames / float(rate)
 
 
-async def _edge_tts(text: str, settings: Settings) -> tuple[bytes, float | None]:
-    # Imported lazily so the offline backends work without the optional dependency.
-    from edge_tts import Communicate
-
-    start = time.perf_counter()
-    ttfa_s = None
-    audio = bytearray()
-    async for chunk in Communicate(text, settings.TTS_VOICE).stream():
-        if chunk["type"] == "audio":
-            if ttfa_s is None:
-                ttfa_s = time.perf_counter() - start
-            audio.extend(chunk["data"])
-    if not audio:
-        raise RuntimeError("edge-tts returned no audio")
-    return bytes(audio), ttfa_s
-
-
 def _load_tinyvoca(settings: Settings) -> None:
     """Load the offline Egyptian model once at startup.
 
@@ -231,13 +211,6 @@ async def _generate(
         duration = _wav_duration_seconds(audio)
         rtf = (elapsed / duration) if duration else None
         return audio, elapsed, rtf
-    if settings.TTS_BACKEND == "edge":
-        # A stalled connection must not pin the request (and the endpoint) open.
-        audio, ttfa_s = await asyncio.wait_for(
-            _edge_tts(text, settings), timeout=EDGE_TIMEOUT_SECONDS
-        )
-        # Edge returns MP3; audio duration is not parsed here.
-        return audio, ttfa_s, None
     if settings.TTS_BACKEND == "tinyvoca":
         # CPU-bound: keep the event loop free.
         audio = await asyncio.to_thread(_tinyvoca_wav, text, settings)

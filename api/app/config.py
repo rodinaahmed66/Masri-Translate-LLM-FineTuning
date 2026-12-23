@@ -15,7 +15,6 @@ class Settings(BaseSettings):
 
     # TTS
     TTS_BACKEND: str = "stub"
-    TTS_VOICE: str = "ar-EG-SalmaNeural"
     TINYVOCA_MODEL_DIR: str = "/app/tts-model"
     TINYVOCA_VOICE: str = "arzcs_male"
     TINYVOCA_THREADS: int = 1

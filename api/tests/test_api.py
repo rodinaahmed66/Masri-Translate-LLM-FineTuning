@@ -118,31 +118,6 @@ def test_speak(client):
     assert response.headers["content-type"] == "audio/wav"
 
 
-def test_speak_returns_backend_media_type(client, monkeypatch):
-    async def fake_speak(settings, text):
-        return tts_engine.Speech(b"ID3fake", "audio/mpeg", cached=False)
-
-    monkeypatch.setattr("app.routers.speak.synthesize", fake_speak)
-    response = client.post("/speak", json={"text": "ازيك"})
-    assert response.status_code == 200
-    assert response.headers["content-type"] == "audio/mpeg"
-
-
-def test_media_type_matches_backend():
-    assert tts_engine.media_type(make_settings()) == "audio/wav"
-    edge = make_settings().model_copy(update={"TTS_BACKEND": "edge"})
-    assert tts_engine.media_type(edge) == "audio/mpeg"
-    tiny = make_settings().model_copy(update={"TTS_BACKEND": "tinyvoca"})
-    assert tts_engine.media_type(tiny) == "audio/wav"
-
-
-def test_edge_cache_uses_mp3(tmp_path):
-    edge = make_settings().model_copy(
-        update={"TTS_BACKEND": "edge", "TTS_CACHE_DIR": str(tmp_path)}
-    )
-    assert tts_engine._cache_path(edge, "ازيك").suffix == ".mp3"
-
-
 def test_cache_hit_reuses_one_file_and_touches_mtime(tmp_path):
     settings = make_settings().model_copy(update={"TTS_CACHE_DIR": str(tmp_path)})
     first = asyncio.run(tts_engine.synthesize(settings, "  ازيك   يا  صاحبي "))
@@ -158,14 +133,18 @@ def test_cache_hit_reuses_one_file_and_touches_mtime(tmp_path):
     assert len(list(tmp_path.glob("*.wav"))) == 1
 
 
-def test_cache_key_includes_voice_and_normalizes_text(tmp_path):
-    base = make_settings().model_copy(
-        update={"TTS_BACKEND": "edge", "TTS_CACHE_DIR": str(tmp_path)}
-    )
-    other_voice = base.model_copy(update={"TTS_VOICE": "ar-EG-ShakirNeural"})
+def test_media_type_matches_backend():
+    assert tts_engine.media_type(make_settings()) == "audio/wav"
+    tiny = make_settings().model_copy(update={"TTS_BACKEND": "tinyvoca"})
+    assert tts_engine.media_type(tiny) == "audio/wav"
+
+
+def test_cache_key_includes_backend_and_normalizes_text(tmp_path):
+    base = make_settings().model_copy(update={"TTS_CACHE_DIR": str(tmp_path)})
+    tiny = base.model_copy(update={"TTS_BACKEND": "tinyvoca"})
 
     assert tts_engine._cache_path(base, "hello") != tts_engine._cache_path(
-        other_voice, "hello"
+        tiny, "hello"
     )
     assert tts_engine._cache_path(base, "  hello \n world ") == tts_engine._cache_path(
         base, "hello world"
@@ -225,27 +204,11 @@ def test_tinyvoca_generate_returns_wav(tmp_path, monkeypatch):
     assert len(list(tmp_path.glob("*.wav"))) == 1
 
 
-@pytest.mark.parametrize("backend", ["edge-typo", "not-a-backend"])
+@pytest.mark.parametrize("backend", ["not-a-backend", "unknown"])
 def test_unsupported_backend_fails_at_startup(backend):
     settings = make_settings().model_copy(update={"TTS_BACKEND": backend})
     with pytest.raises(RuntimeError, match="unsupported TTS_BACKEND"):
         asyncio.run(tts_engine.load_model(settings))
-
-
-def test_edge_timeout_does_not_hang(monkeypatch, tmp_path):
-    settings = make_settings().model_copy(
-        update={"TTS_BACKEND": "edge", "TTS_CACHE_DIR": str(tmp_path)}
-    )
-
-    async def slow_edge(text, settings):
-        await asyncio.sleep(5)
-        return b""
-
-    monkeypatch.setattr(tts_engine, "_edge_tts", slow_edge)
-    monkeypatch.setattr(tts_engine, "EDGE_TIMEOUT_SECONDS", 0.01)
-
-    with pytest.raises(asyncio.TimeoutError):
-        asyncio.run(tts_engine.synthesize(settings, "hi"))
 
 
 def test_llm_down_gives_502(client, monkeypatch):
