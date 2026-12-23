@@ -7,6 +7,6 @@ vllm serve "$MODEL" \
   --dtype float16 \
   --max-model-len 2048 \
   --gpu-memory-utilization 0.75 \
-  --max-num-seqs 8 \
+  --max-num-seqs 4 \
   --enforce-eager \
   --port 8080
