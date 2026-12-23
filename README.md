@@ -1,3 +1,10 @@
+# Live Demo
+
+
+https://github.com/user-attachments/assets/a25f6837-9dd2-4dbe-8036-50d43eb87553
+
+
+
 # Masri Translate
 
 Fine-tune **Qwen2.5-1.5B-Instruct** with **LoRA** for bidirectional **English ↔ Egyptian Arabic (Masri)** translation, then evaluate it, serve it, and run the full production-style stack.
